@@ -10,8 +10,8 @@ name = "gitnuro_rs"
 [dependencies]
 notify = "8.0.0"
 thiserror = "2.0.11"
-libssh-rs = { features = ["vendored", "vendored-openssl"], git = "https://github.com/JetpackDuba/libssh-rs.git", branch="main" }
-libssh-rs-sys = { features = ["vendored", "vendored-openssl"], git = "https://github.com/JetpackDuba/libssh-rs.git", branch="main" }
+libssh-rs = { features = ["vendored", "vendored-openssl"], git = "https://github.com/vjose1903/libssh-rs.git", branch = "dev" }
+libssh-rs-sys = { features = ["vendored", "vendored-openssl"], git = "https://github.com/vjose1903/libssh-rs.git", branch = "dev" }
 kotars = { git = "https://github.com/JetpackDuba/kotars.git" }
 jni = "0.21.1"
 uniffi = { version = "0.31.1", features = [ "cli" ] }

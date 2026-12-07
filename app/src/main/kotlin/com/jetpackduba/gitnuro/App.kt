@@ -286,6 +286,9 @@ class App @Inject constructor(
         gitnuroRsInputStream?.use { inputStream ->
             val tempDir = tempFilesManager.libsDir()
             val gitnuroRsFile = File(tempDir, gitnuroRsName)
+            // macOS (Apple Silicon) caches the code signature per inode: overwriting a previously
+            // loaded dylib in place makes the kernel kill the process (Code Signature Invalid).
+            gitnuroRsFile.delete()
             val outputStream = FileOutputStream(gitnuroRsFile)
 
             inputStream.copyTo(outputStream)
