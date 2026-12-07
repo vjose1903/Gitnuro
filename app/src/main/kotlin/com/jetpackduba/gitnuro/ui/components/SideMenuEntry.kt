@@ -1,6 +1,8 @@
 package com.jetpackduba.gitnuro.ui.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.hoverable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.*
@@ -12,10 +14,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.jetpackduba.gitnuro.extensions.handMouseClickable
 import com.jetpackduba.gitnuro.app.generated.resources.Res
 import com.jetpackduba.gitnuro.app.generated.resources.chevron_right
@@ -41,6 +46,7 @@ fun SideMenuHeader(
             .height(MaterialTheme.linesHeight.sidePanelItemHeight)
             .fillMaxWidth()
             .hoverable(hoverInteraction)
+            .background(if (isHovered) MaterialTheme.colors.onBackground.copy(alpha = 0.05f) else Color.Transparent)
             .handMouseClickable { onExpand() },
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -57,20 +63,20 @@ fun SideMenuHeader(
             Icon(
                 painter = icon,
                 contentDescription = null,
-                tint = MaterialTheme.colors.onBackground,
+                tint = MaterialTheme.colors.primaryVariant,
                 modifier = Modifier
                     .size(16.dp),
             )
         }
 
         Text(
-            text = text,
+            text = text.uppercase(),
             modifier = Modifier
                 .padding(horizontal = 8.dp)
                 .weight(1f),
             maxLines = 1,
-            style = MaterialTheme.typography.body2,
-            fontWeight = FontWeight.Medium,
+            style = MaterialTheme.typography.body2.copy(fontSize = 12.sp, letterSpacing = 0.6.sp),
+            fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colors.onBackground,
             overflow = TextOverflow.Ellipsis,
         )
@@ -80,10 +86,14 @@ fun SideMenuHeader(
         } else
             Text(
                 text = itemsCount.toString(),
-                style = MaterialTheme.typography.body2,
-                fontWeight = FontWeight.Medium,
+                style = MaterialTheme.typography.caption,
+                fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colors.onBackgroundSecondary,
-                modifier = Modifier.padding(end = 16.dp),
+                modifier = Modifier
+                    .padding(end = 12.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(MaterialTheme.colors.onBackground.copy(alpha = 0.08f))
+                    .padding(horizontal = 8.dp, vertical = 2.dp),
             )
     }
 }

@@ -17,6 +17,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -172,17 +173,18 @@ fun Tab(
     onClick: () -> Unit,
     onCloseTab: () -> Unit,
 ) {
-    val backgroundColor = if (isSelected)
-        MaterialTheme.colors.surface
-    else
-        MaterialTheme.colors.background
-
     val hoverInteraction = remember { MutableInteractionSource() }
     val isHovered by hoverInteraction.collectIsHoveredAsState()
 
+    val backgroundColor = when {
+        isSelected -> MaterialTheme.colors.surface
+        isHovered -> MaterialTheme.colors.surface.copy(alpha = 0.5f)
+        else -> MaterialTheme.colors.background
+    }
+
     Box(
         modifier = modifier
-            .widthIn(min = 200.dp)
+            .widthIn(min = 180.dp)
             .width(IntrinsicSize.Max)
             .fillMaxHeight()
             .hoverable(hoverInteraction)
@@ -190,6 +192,7 @@ fun Tab(
             .onMiddleMouseButtonClick {
                 onCloseTab()
             }
+            .clip(androidx.compose.foundation.shape.RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp))
             .background(backgroundColor),
     ) {
         Row(

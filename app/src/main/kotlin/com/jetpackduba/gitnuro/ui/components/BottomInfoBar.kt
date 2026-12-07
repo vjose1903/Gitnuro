@@ -25,8 +25,8 @@ fun BottomInfoBar(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(32.dp)
-            .background(MaterialTheme.colors.surface)
+            .height(28.dp)
+            .background(MaterialTheme.colors.background)
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

@@ -39,7 +39,7 @@ fun PrimaryButton(
 ) {
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(4.dp))
+            .clip(RoundedCornerShape(8.dp))
             .backgroundIf(enabled, backgroundColor, backgroundDisabled)
             .focusable(focusable)
             .run {

@@ -12,6 +12,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -30,6 +32,7 @@ fun SideMenuSubentry(
     fontWeight: FontWeight = FontWeight.Normal,
     iconResourcePath: DrawableResource,
     isSelected: Boolean,
+    isHighlighted: Boolean = false,
     extraPadding: Dp = 0.dp,
     onClick: () -> Unit,
     onDoubleClick: (() -> Unit)? = null,
@@ -48,7 +51,10 @@ fun SideMenuSubentry(
                     this
             }
             .padding(start = extraPadding)
-            .backgroundIf(isSelected, MaterialTheme.colors.backgroundSelected)
+            .padding(horizontal = 6.dp, vertical = 1.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .backgroundIf(isSelected, MaterialTheme.colors.primary.copy(alpha = 0.18f))
+            .backgroundIf(isHighlighted, MaterialTheme.colors.primary.copy(alpha = 0.55f))
             // Applied last on purpose: its pointer input runs before the clickable one
             .then(modifier),
         verticalAlignment = Alignment.CenterVertically,
@@ -57,7 +63,7 @@ fun SideMenuSubentry(
             painter = painterResource(iconResourcePath),
             contentDescription = null,
             modifier = Modifier
-                .padding(start = 32.dp, end = 8.dp)
+                .padding(start = 26.dp, end = 8.dp)
                 .size(16.dp),
             tint = MaterialTheme.colors.primaryVariant,
         )

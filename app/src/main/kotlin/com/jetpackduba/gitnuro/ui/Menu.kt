@@ -13,6 +13,12 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.hoverable
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.input.key.Key
@@ -67,7 +73,16 @@ fun Menu(
     val (position, setPosition) = remember { mutableStateOf<LayoutCoordinates?>(null) }
 
     Row(
-        modifier = modifier,
+        modifier = modifier
+            .background(MaterialTheme.colors.surface)
+            .drawBehind {
+                drawLine(
+                    color = Color.White.copy(alpha = 0.06f),
+                    start = Offset(0f, size.height),
+                    end = Offset(size.width, size.height),
+                    strokeWidth = 1.dp.toPx(),
+                )
+            },
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -99,6 +114,7 @@ fun Menu(
             tooltipText = pullTooltip,
             enabled = hasRemotes,
             icon = painterResource(Res.drawable.download),
+            accent = true,
             keybinding = KeybindingOption.PULL.keyBinding,
             onClick = { viewModel.pull(PullType.DEFAULT) },
             extendedListItems = pullContextMenuItems(
@@ -130,6 +146,7 @@ fun Menu(
             tooltipText = pushTooltip,
             enabled = hasRemotes,
             icon = painterResource(Res.drawable.upload),
+            accent = true,
             onClick = { viewModel.push(force = false, pushTags = false) },
             keybinding = KeybindingOption.PUSH.keyBinding,
             extendedListItems = pushContextMenuItems(
@@ -336,30 +353,30 @@ fun MenuButton(
         Column(
             modifier = modifier
                 .ignoreKeyEvents()
-                .clip(RoundedCornerShape(4.dp))
-                .background(MaterialTheme.colors.surface)
+                .clip(RoundedCornerShape(10.dp))
+                .toolbarHover(enabled)
                 .handMouseClickable(enabled) { onClick() }
                 .size(56.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
+            Text(
+                text = title,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 2.dp, vertical = 2.dp),
+                style = MaterialTheme.typography.caption,
+                maxLines = 1,
+                textAlign = TextAlign.Center,
+                color = MaterialTheme.colors.onBackgroundSecondary.copy(alpha = if (enabled) 1F else DISABLED_BUTTON_ALPHA),
+                overflow = TextOverflow.Ellipsis,
+            )
             Icon(
                 painter = icon,
                 contentDescription = title,
                 modifier = Modifier
                     .size(24.dp),
                 tint = color,
-            )
-            Text(
-                text = title,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 2.dp),
-                style = MaterialTheme.typography.caption,
-                maxLines = 1,
-                textAlign = TextAlign.Center,
-                color = color,
-                overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -461,6 +478,7 @@ fun ExtendedMenuButton(
     title: String,
     tooltipText: String,
     icon: Painter,
+    accent: Boolean = false,
     keybinding: Keybinding?,
     onClick: () -> Unit,
     extendedListItems: List<ContextMenuElement>,
@@ -472,8 +490,8 @@ fun ExtendedMenuButton(
         modifier = modifier
             .size(width = 64.dp, height = 56.dp)
             .ignoreKeyEvents()
-            .clip(RoundedCornerShape(4.dp))
-            .background(MaterialTheme.colors.surface)
+            .clip(RoundedCornerShape(10.dp))
+            .toolbarHover(enabled)
             .handMouseClickable(enabled) { onClick() }
     ) {
         InstantTooltip(
@@ -493,18 +511,19 @@ fun ExtendedMenuButton(
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.caption,
+                    color = MaterialTheme.colors.onBackgroundSecondary.copy(alpha = if (enabled) 1F else DISABLED_BUTTON_ALPHA),
+                    maxLines = 1,
+                    modifier = Modifier.padding(vertical = 2.dp),
+                )
                 Icon(
                     painter = icon,
                     contentDescription = title,
                     modifier = Modifier
                         .size(24.dp),
-                    tint = color,
-                )
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.caption,
-                    color = color,
-                    maxLines = 1,
+                    tint = if (accent && enabled) MaterialTheme.colors.primaryVariant else color,
                 )
             }
         }
@@ -530,4 +549,13 @@ fun ExtendedMenuButton(
             }
         }
     }
+}
+
+
+@Composable
+private fun Modifier.toolbarHover(enabled: Boolean): Modifier {
+    val interaction = remember { MutableInteractionSource() }
+    val hovered by interaction.collectIsHoveredAsState()
+    val bg = if (hovered && enabled) MaterialTheme.colors.primary.copy(alpha = 0.16f) else Color.Transparent
+    return this.hoverable(interaction).background(bg)
 }

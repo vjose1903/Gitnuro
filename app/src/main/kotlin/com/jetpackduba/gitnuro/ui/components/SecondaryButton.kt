@@ -47,7 +47,7 @@ fun SecondaryButton(
 ) {
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(4.dp))
+            .clip(RoundedCornerShape(8.dp))
             .background(backgroundButton)
             .handMouseClickable { onClick() },
     ) {
@@ -104,7 +104,7 @@ fun SecondaryButtonCompactable(
 
     Row(
         modifier = modifier
-            .clip(RoundedCornerShape(4.dp))
+            .clip(RoundedCornerShape(8.dp))
             .background(backgroundColorState)
             .hoverable(hoverInteraction)
             .handMouseClickable { onClick() }

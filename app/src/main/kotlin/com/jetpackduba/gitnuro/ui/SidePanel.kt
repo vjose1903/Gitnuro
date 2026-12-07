@@ -476,6 +476,7 @@ private fun Branch(
             fontWeight = if (isCurrentBranch) FontWeight.Bold else FontWeight.Normal,
             iconResourcePath = Res.drawable.branch,
             isSelected = isSelectedItem,
+            isHighlighted = isCurrentBranch,
             onClick = onBranchClicked,
             onDoubleClick = onBranchDoubleClicked,
             modifier = dragModifier,

@@ -84,12 +84,12 @@ import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 
 private val colors = listOf(
-    Color(0xFF42a5f5),
-    Color(0xFFef5350),
-    Color(0xFFe78909c),
-    Color(0xFFff7043),
-    Color(0xFF66bb6a),
-    Color(0xFFec407a),
+    Color(0xFF4DA3FF),
+    Color(0xFFFF6B8A),
+    Color(0xFF2DD4BF),
+    Color(0xFFFFA94D),
+    Color(0xFFB794F6),
+    Color(0xFF7BD66B),
 )
 
 private const val CANVAS_MIN_WIDTH = 100
@@ -982,6 +982,7 @@ private fun CommitLine(
                     .padding(start = graphWidth)
                     .fillMaxHeight()
                     .background(MaterialTheme.colors.background)
+                    .background(nodeColor.copy(alpha = 0.06f))
                     .backgroundIf(isSelected, MaterialTheme.colors.backgroundSelected)
             ) {
 
@@ -1046,6 +1047,7 @@ private fun RefsColumn(
             .width(REFS_COLUMN_WIDTH.dp)
             .fillMaxHeight()
             .background(MaterialTheme.colors.background)
+            .background(nodeColor.copy(alpha = 0.06f))
             .backgroundIf(isSelected, MaterialTheme.colors.backgroundSelected),
         contentAlignment = Alignment.CenterStart,
     ) {
@@ -1220,7 +1222,11 @@ fun CommitMessage(
                 .padding(start = 8.dp)
                 .weight(1f),
             style = MaterialTheme.typography.body2,
-            color = if (matchesSearchFilter == false) MaterialTheme.colors.onBackgroundSecondary else MaterialTheme.colors.onBackground,
+            color = if (matchesSearchFilter == false || graphCommit.commit.parentCount > 1) {
+                MaterialTheme.colors.onBackgroundSecondary
+            } else {
+                MaterialTheme.colors.onBackground
+            },
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -1334,6 +1340,7 @@ fun CommitsGraph(
 
     Box(
         modifier = modifier
+            .background(nodeColor.copy(alpha = 0.06f))
             .backgroundIf(isSelected, MaterialTheme.colors.backgroundSelected)
             .fillMaxHeight(),
         contentAlignment = Alignment.CenterStart,
@@ -1503,10 +1510,23 @@ fun CommitNode(
             )
         }
     } else {
-        val shape = if (isMerge) {
-            RoundedCornerShape(4.dp)
-        } else {
-            CircleShape
+        val shape = CircleShape
+
+        if (isMerge) {
+            Box(
+                modifier = modifier
+                    .size(30.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(12.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colors.background)
+                        .border(3.dp, color, CircleShape)
+                )
+            }
+            return
         }
 
         InstantTooltip(
@@ -1774,9 +1794,10 @@ fun Chip(
     Box(
         modifier = outerModifier
             .padding(horizontal = 4.dp)
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(6.dp))
             .background(MaterialTheme.colors.background)
-            .border(width = 2.dp, color = color, shape = RoundedCornerShape(16.dp))
+            .background(color.copy(alpha = 0.22f))
+            .border(width = 1.dp, color = color.copy(alpha = 0.8f), shape = RoundedCornerShape(6.dp))
             .combinedClickable(onDoubleClick = onCheckoutRef, onClick = {})
             .handOnHover()
     ) {

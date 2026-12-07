@@ -132,6 +132,7 @@ fun FileEntry(
                     softWrap = false,
                     modifier = Modifier.padding(end = 16.dp),
                     style = MaterialTheme.typography.body2,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
                     color = MaterialTheme.colors.onBackground,
                 )
             }

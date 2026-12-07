@@ -2,7 +2,9 @@
 
 package com.jetpackduba.gitnuro.theme
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Colors
+import androidx.compose.material.Shapes
 import androidx.compose.material.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.Color
@@ -62,6 +64,11 @@ fun AppTheme(
             colors = composeColors,
             content = content,
             typography = typography(composeColors),
+            shapes = Shapes(
+                small = RoundedCornerShape(8.dp),
+                medium = RoundedCornerShape(10.dp),
+                large = RoundedCornerShape(14.dp),
+            ),
         )
     }
 
