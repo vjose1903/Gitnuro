@@ -194,19 +194,19 @@ class RepositoryOpenViewModel @Inject constructor(
         field = MutableStateFlow<SelectedItem>(SelectedItem.UncommittedChanges)
 
     val isExpandedBranches: StateFlow<Boolean>
-        field = MutableStateFlow<Boolean>(true)
+        field = MutableStateFlow<Boolean>(com.jetpackduba.gitnuro.ui.UiStatePrefs.getBoolean("side_branches", true))
 
     val isExpandedRemotes: StateFlow<Boolean>
-        field = MutableStateFlow<Boolean>(false)
+        field = MutableStateFlow<Boolean>(com.jetpackduba.gitnuro.ui.UiStatePrefs.getBoolean("side_remotes", false))
 
     val isExpandedStashes: StateFlow<Boolean>
-        field = MutableStateFlow<Boolean>(true)
+        field = MutableStateFlow<Boolean>(com.jetpackduba.gitnuro.ui.UiStatePrefs.getBoolean("side_stashes", true))
 
     val isExpandedTags: StateFlow<Boolean>
-        field = MutableStateFlow<Boolean>(false)
+        field = MutableStateFlow<Boolean>(com.jetpackduba.gitnuro.ui.UiStatePrefs.getBoolean("side_tags", false))
 
     val isExpandedSubmodules: StateFlow<Boolean>
-        field = MutableStateFlow<Boolean>(true)
+        field = MutableStateFlow<Boolean>(com.jetpackduba.gitnuro.ui.UiStatePrefs.getBoolean("side_submodules", true))
 
     val requestTabFocusFlow: SharedFlow<Unit>
         field = MutableSharedFlow<Unit>()
@@ -501,22 +501,27 @@ class RepositoryOpenViewModel @Inject constructor(
 
     fun onExpandBranches() {
         isExpandedBranches.invert()
+        com.jetpackduba.gitnuro.ui.UiStatePrefs.setBoolean("side_branches", isExpandedBranches.value)
     }
 
     fun onExpandRemotes() {
         isExpandedRemotes.invert()
+        com.jetpackduba.gitnuro.ui.UiStatePrefs.setBoolean("side_remotes", isExpandedRemotes.value)
     }
 
     fun onExpandSubmodules() {
         isExpandedSubmodules.invert()
+        com.jetpackduba.gitnuro.ui.UiStatePrefs.setBoolean("side_submodules", isExpandedSubmodules.value)
     }
 
     fun onExpandStashes() {
         isExpandedStashes.invert()
+        com.jetpackduba.gitnuro.ui.UiStatePrefs.setBoolean("side_stashes", isExpandedStashes.value)
     }
 
     fun onExpandTags() {
         isExpandedTags.invert()
+        com.jetpackduba.gitnuro.ui.UiStatePrefs.setBoolean("side_tags", isExpandedTags.value)
     }
 
 

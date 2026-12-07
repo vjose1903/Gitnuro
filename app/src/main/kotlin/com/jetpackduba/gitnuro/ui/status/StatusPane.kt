@@ -322,6 +322,7 @@ fun ColumnScope.ChangesList(
     val keyboardModifiers = LocalWindowInfo.current.keyboardModifiers
 
     ChangesList(
+        collapsedKey = "changes_collapsed_${entryType.name}",
         title = title,
         actionInfo = actionInfo,
         showSearch = showSearch,
@@ -391,6 +392,7 @@ fun ColumnScope.ChangesList(
 
 @Composable
 fun ColumnScope.ChangesList(
+    collapsedKey: String,
     title: String,
     actionInfo: ActionInfo,
     showSearch: Boolean,
@@ -405,7 +407,9 @@ fun ColumnScope.ChangesList(
     onAlternateShowAsTree: () -> Unit,
     content: LazyListScope.() -> Unit,
 ) {
-    var isCollapsed by remember { mutableStateOf(false) }
+    var isCollapsed by remember(collapsedKey) {
+        mutableStateOf(com.jetpackduba.gitnuro.ui.UiStatePrefs.getBoolean(collapsedKey, false))
+    }
 
     val modifier = Modifier
         .then(if (isCollapsed) Modifier else Modifier.weight(5f))
@@ -416,7 +420,10 @@ fun ColumnScope.ChangesList(
     ) {
         FilesChangedHeader(
             isCollapsed = isCollapsed,
-            onToggleCollapse = { isCollapsed = !isCollapsed },
+            onToggleCollapse = {
+                isCollapsed = !isCollapsed
+                com.jetpackduba.gitnuro.ui.UiStatePrefs.setBoolean(collapsedKey, isCollapsed)
+            },
             title = title,
             actionInfo = actionInfo,
             onAllAction = onAllAction,
