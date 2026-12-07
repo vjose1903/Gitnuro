@@ -1630,7 +1630,7 @@ fun BranchChip(
 
     val endingContent: @Composable RowScope.() -> Unit = {
         val sizeMultiplierCurrentBranch by animateFloatAsState(if (isCurrentBranch) 1f else 0f)
-        val sizeMultiplierTrackingRemoteBranch by animateFloatAsState(if (trackingRemoteBranch != null) 1f else 0f)
+        val refIconTint = MaterialTheme.colors.onBackground.copy(alpha = 0.85f)
 
         Icon(
             painter = painterResource(Res.drawable.location),
@@ -1641,7 +1641,24 @@ fun BranchChip(
             tint = MaterialTheme.colors.primaryVariant,
         )
 
-        if (trackingRemoteBranch != null) {
+        // Like GitKraken: a laptop means the branch exists locally, a cloud that it exists in the remote
+        if (branch.isLocal) {
+            Icon(
+                painter = painterResource(Res.drawable.computer),
+                contentDescription = null,
+                modifier = Modifier.padding(end = 8.dp).size(16.dp),
+                tint = refIconTint,
+            )
+        }
+
+        if (branch.isRemote) {
+            Icon(
+                painter = painterResource(Res.drawable.cloud),
+                contentDescription = null,
+                modifier = Modifier.padding(end = 8.dp).size(16.dp),
+                tint = refIconTint,
+            )
+        } else if (trackingRemoteBranch != null) {
             val tooltipText = buildAnnotatedString {
                 val branchNameStyle = SpanStyle(fontWeight = FontWeight.SemiBold)
                 val defaultStyle = SpanStyle(fontWeight = FontWeight.Normal)
@@ -1666,16 +1683,12 @@ fun BranchChip(
                 ContextMenu(
                     items = remoteContextMenuItemsList,
                 ) {
-                    Box(modifier = Modifier.background(color = remoteBranchIconColor)) {
-                        Icon(
-                            modifier = Modifier
-                                .padding((6 * sizeMultiplierTrackingRemoteBranch).dp)
-                                .size((14 * sizeMultiplierTrackingRemoteBranch).dp),
-                            painter = painterResource(Res.drawable.cloud),
-                            contentDescription = null,
-                            tint = MaterialTheme.colors.background,
-                        )
-                    }
+                    Icon(
+                        painter = painterResource(Res.drawable.cloud),
+                        contentDescription = null,
+                        modifier = Modifier.padding(end = 8.dp).size(16.dp),
+                        tint = refIconTint,
+                    )
                 }
             }
         }
@@ -1691,8 +1704,9 @@ fun BranchChip(
         ),
         color = color,
         iconBackgroundColor = if (branch.isLocal) color else remoteBranchIconColor,
-        text = branch.logName,
+        text = branch.simpleName,
         icon = if (branch.isLocal) Res.drawable.branch else Res.drawable.cloud,
+        showLeadingIcon = false,
         onCheckoutRef = { onCheckoutBranch(branch) },
         contextMenuItemsList = contextMenuItemsList,
         endingContent = endingContent,
@@ -1752,6 +1766,7 @@ fun Chip(
     icon: DrawableResource,
     color: Color,
     iconBackgroundColor: Color = color,
+    showLeadingIcon: Boolean = true,
     onCheckoutRef: () -> Unit,
     contextMenuItemsList: () -> List<ContextMenuElement>,
     endingContent: @Composable RowScope.() -> Unit = {},
@@ -1772,15 +1787,17 @@ fun Chip(
                 modifier = modifier,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(modifier = Modifier.background(color = iconBackgroundColor)) {
-                    Icon(
-                        modifier = Modifier
-                            .padding(6.dp)
-                            .size(14.dp),
-                        painter = painterResource(icon),
-                        contentDescription = null,
-                        tint = MaterialTheme.colors.background,
-                    )
+                if (showLeadingIcon) {
+                    Box(modifier = Modifier.background(color = iconBackgroundColor)) {
+                        Icon(
+                            modifier = Modifier
+                                .padding(6.dp)
+                                .size(14.dp),
+                            painter = painterResource(icon),
+                            contentDescription = null,
+                            tint = MaterialTheme.colors.background,
+                        )
+                    }
                 }
                 Text(
                     text = text,
@@ -1788,7 +1805,8 @@ fun Chip(
                     color = MaterialTheme.colors.onBackground,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false).padding(horizontal = 6.dp)
+                    modifier = Modifier.weight(1f, fill = false)
+                        .padding(start = if (showLeadingIcon) 6.dp else 12.dp, end = 6.dp)
                 )
 
                 endingContent()
