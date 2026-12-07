@@ -4,22 +4,33 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.LinearProgressIndicator
 import androidx.compose.material.MaterialTheme
+import androidx.compose.material.Surface
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.jetpackduba.gitnuro.domain.models.TaskType
+
+/** Long-running network tasks are shown in a small floating panel instead of covering the whole window. */
+private fun TaskType.isFloating() = this is TaskType.Pull || this is TaskType.Push || this is TaskType.Fetch
 
 @Composable
 fun ProcessingScreen(
     processingTask: TaskType,
     onCancelOnGoingTask: () -> Unit,
 ) {
+    if (processingTask.isFloating()) {
+        FloatingProcessingPanel(processingTask)
+        return
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -56,6 +67,52 @@ fun ProcessingScreen(
                     .padding(bottom = 32.dp),
                 color = MaterialTheme.colors.secondary,
             )
+        }
+    }
+}
+
+@Composable
+private fun FloatingProcessingPanel(processingTask: TaskType) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            // Keeps blocking input (like the full screen version) so no other operation starts meanwhile
+            .onPreviewKeyEvent { true }
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = {},
+            ),
+        contentAlignment = Alignment.BottomStart,
+    ) {
+        Surface(
+            modifier = Modifier
+                .padding(start = 16.dp, bottom = 16.dp)
+                .width(300.dp),
+            shape = RoundedCornerShape(8.dp),
+            elevation = 8.dp,
+            color = MaterialTheme.colors.surface,
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Text(
+                    getTitle(processingTask),
+                    style = MaterialTheme.typography.body1,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colors.onBackground,
+                )
+
+                Text(
+                    getSubtitle(processingTask),
+                    style = MaterialTheme.typography.body2,
+                    color = MaterialTheme.colors.onBackground,
+                    modifier = Modifier.padding(top = 4.dp, bottom = 12.dp),
+                )
+
+                LinearProgressIndicator(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = MaterialTheme.colors.secondary,
+                )
+            }
         }
     }
 }
