@@ -1110,13 +1110,15 @@ private fun RefsColumn(
             }
         }
 
+        val contextMenuTracker = remember { ContextMenuTracker() }
         val hoverSource = remember { MutableInteractionSource() }
         val isCellHovered by hoverSource.collectIsHoveredAsState()
         val popupHoverSource = remember { MutableInteractionSource() }
         val isPopupHovered by popupHoverSource.collectIsHoveredAsState()
         var cellPosition by remember { mutableStateOf(IntOffset.Zero) }
         var isExpanded by remember { mutableStateOf(false) }
-        val isAnyHovered = refs.size > 1 && (isCellHovered || isPopupHovered)
+        // Stays open while a context menu of one of its chips is shown
+        val isAnyHovered = refs.size > 1 && (isCellHovered || isPopupHovered || contextMenuTracker.openCount > 0)
 
         // The small delay avoids closing the popover when the pointer moves from the cell to the popover
         LaunchedEffect(isAnyHovered) {
@@ -1128,55 +1130,57 @@ private fun RefsColumn(
             }
         }
 
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(end = 4.dp)
-                .onGloballyPositioned { cellPosition = it.positionInWindow().round() }
-                .hoverable(hoverSource),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            renderRef(refs.first(), Modifier.weight(1f, fill = false))
+        CompositionLocalProvider(LocalContextMenuTracker provides contextMenuTracker) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(end = 4.dp)
+                    .onGloballyPositioned { cellPosition = it.positionInWindow().round() }
+                    .hoverable(hoverSource),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                renderRef(refs.first(), Modifier.weight(1f, fill = false))
 
-            if (refs.size > 1) {
-                Box(
-                    modifier = Modifier
-                        .padding(end = 4.dp)
-                        .clip(RoundedCornerShape(4.dp))
-                        .background(MaterialTheme.colors.background)
-                        .border(width = 2.dp, color = nodeColor, shape = RoundedCornerShape(4.dp))
-                        .padding(horizontal = 6.dp, vertical = 2.dp),
-                ) {
-                    Text(
-                        text = "+${refs.size - 1}",
-                        style = MaterialTheme.typography.caption,
-                        color = MaterialTheme.colors.onBackground,
-                        maxLines = 1,
-                    )
+                if (refs.size > 1) {
+                    Box(
+                        modifier = Modifier
+                            .padding(end = 4.dp)
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(MaterialTheme.colors.background)
+                            .border(width = 2.dp, color = nodeColor, shape = RoundedCornerShape(4.dp))
+                            .padding(horizontal = 6.dp, vertical = 2.dp),
+                    ) {
+                        Text(
+                            text = "+${refs.size - 1}",
+                            style = MaterialTheme.typography.caption,
+                            color = MaterialTheme.colors.onBackground,
+                            maxLines = 1,
+                        )
+                    }
                 }
             }
-        }
 
-        if (isExpanded && refs.size > 1) {
-            Popup(
-                popupPositionProvider = AtWindowOffsetProvider(cellPosition),
-                properties = PopupProperties(focusable = false),
-            ) {
-                Surface(
-                    modifier = Modifier.hoverable(popupHoverSource),
-                    shape = RoundedCornerShape(8.dp),
-                    elevation = 8.dp,
-                    color = MaterialTheme.colors.surface,
+            if (isExpanded && refs.size > 1) {
+                Popup(
+                    popupPositionProvider = AtWindowOffsetProvider(cellPosition),
+                    properties = PopupProperties(focusable = false),
                 ) {
-                    Column(
-                        modifier = Modifier
-                            .width(IntrinsicSize.Max)
-                            .widthIn(min = REFS_COLUMN_WIDTH.dp)
-                            .padding(vertical = 4.dp),
+                    Surface(
+                        modifier = Modifier.hoverable(popupHoverSource),
+                        shape = RoundedCornerShape(8.dp),
+                        elevation = 8.dp,
+                        color = MaterialTheme.colors.surface,
                     ) {
-                        for (item in refs) {
-                            Box(modifier = Modifier.padding(vertical = 2.dp)) {
-                                renderRef(item, Modifier)
+                        Column(
+                            modifier = Modifier
+                                .width(IntrinsicSize.Max)
+                                .widthIn(min = REFS_COLUMN_WIDTH.dp)
+                                .padding(vertical = 4.dp),
+                        ) {
+                            for (item in refs) {
+                                Box(modifier = Modifier.padding(vertical = 2.dp)) {
+                                    renderRef(item, Modifier)
+                                }
                             }
                         }
                     }

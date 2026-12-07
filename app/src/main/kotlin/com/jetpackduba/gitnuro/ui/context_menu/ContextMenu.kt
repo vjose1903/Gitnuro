@@ -49,6 +49,18 @@ import org.jetbrains.compose.resources.painterResource
 import java.awt.event.KeyEvent
 import kotlin.math.abs
 
+/**
+ * Counts the context menus that are open below a given point of the composition. Popovers that close when the pointer
+ * leaves them use it to stay alive while one of their context menus is shown (otherwise closing the popover would
+ * remove the context menu with it).
+ */
+@Stable
+class ContextMenuTracker {
+    var openCount by mutableIntStateOf(0)
+}
+
+val LocalContextMenuTracker = compositionLocalOf<ContextMenuTracker?> { null }
+
 private var lastCheck: Long = 0
 private const val MIN_TIME_BETWEEN_POPUPS_IN_MS = 20
 
@@ -147,6 +159,13 @@ private fun Modifier.contextMenu(enabled: Boolean, items: () -> List<ContextMenu
     if (mouseOffset != null && elementPosition != null) {
         val contextMenuElements = items()
         if (contextMenuElements.isNotEmpty()) {
+            val tracker = LocalContextMenuTracker.current
+
+            DisposableEffect(tracker) {
+                tracker?.let { it.openCount++ }
+                onDispose { tracker?.let { it.openCount-- } }
+            }
+
             DisableSelection {
                 showPopup(
                     showIcons = true,
