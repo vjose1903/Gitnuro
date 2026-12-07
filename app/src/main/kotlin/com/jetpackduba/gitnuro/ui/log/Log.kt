@@ -54,6 +54,7 @@ import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -1008,11 +1009,19 @@ private fun CommitLine(
                     .padding(start = graphWidth)
                     .fillMaxHeight()
                     .background(MaterialTheme.colors.background)
-                    .background(nodeColor.copy(alpha = 0.06f))
+                    .background(nodeColor.copy(alpha = 0.04f))
                     .backgroundIf(isSelected, MaterialTheme.colors.backgroundSelected)
             ) {
 
                 if (timeLabel != null) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .fillMaxWidth()
+                            .height(1.dp)
+                            .background(Color.White.copy(alpha = 0.08f))
+                    )
+
                     Text(
                         text = timeLabel,
                         style = MaterialTheme.typography.caption.copy(fontSize = 10.sp),
@@ -1087,7 +1096,7 @@ private fun RefsColumn(
             .width(REFS_COLUMN_WIDTH.dp)
             .fillMaxHeight()
             .background(MaterialTheme.colors.background)
-            .background(nodeColor.copy(alpha = 0.06f))
+            .background(nodeColor.copy(alpha = 0.10f))
             .backgroundIf(isSelected, MaterialTheme.colors.backgroundSelected),
         contentAlignment = Alignment.CenterStart,
     ) {
@@ -1256,48 +1265,57 @@ fun CommitMessage(
             graphCommit.commit.shortMessage
         }
 
+        val description = remember(graphCommit.hash) {
+            graphCommit.commit.message
+                .replace("\r\n", "\n")
+                .trim()
+                .lineSequence()
+                .drop(1)
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+                .take(1)
+                .firstOrNull()
+                .orEmpty()
+        }
+
+        val messageColor = if (matchesSearchFilter == false || graphCommit.commit.parentCount > 1) {
+            MaterialTheme.colors.onBackgroundSecondary
+        } else {
+            MaterialTheme.colors.onBackground
+        }
+        val descriptionColor = MaterialTheme.colors.onBackgroundSecondary.copy(alpha = 0.7f)
+
         Text(
-            text = message,
+            text = buildAnnotatedString {
+                withStyle(SpanStyle(color = messageColor)) { append(message) }
+
+                if (description.isNotEmpty()) {
+                    withStyle(SpanStyle(color = descriptionColor)) { append("   $description") }
+                }
+            },
             modifier = Modifier
-                .padding(start = 8.dp)
+                .padding(start = 8.dp, end = 16.dp)
                 .weight(1f),
             style = MaterialTheme.typography.body2,
-            color = if (matchesSearchFilter == false || graphCommit.commit.parentCount > 1) {
-                MaterialTheme.colors.onBackgroundSecondary
-            } else {
-                MaterialTheme.colors.onBackground
-            },
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
 
-        val tooltipTime = graphCommit.date.toSmartSystemString(allowRelative = false, showTime = true)
+        if (showAuthor) {
+            val tooltipTime = graphCommit.date.toSmartSystemString(allowRelative = false, showTime = true)
 
-        InstantTooltip(
-            text = "$tooltipTime - ${graphCommit.author.formatted(true)}",
-            modifier = Modifier.padding(horizontal = 16.dp),
-            position = InstantTooltipPosition.LEFT,
-        ) {
-            Column(
-                horizontalAlignment = Alignment.End,
+            InstantTooltip(
+                text = "$tooltipTime - ${graphCommit.author.formatted(true)}",
+                modifier = Modifier.padding(horizontal = 16.dp),
+                position = InstantTooltipPosition.LEFT,
             ) {
                 Text(
-                    text = graphCommit.date.toSmartSystemString(),
+                    text = graphCommit.author.formatted(showEmail = showAuthorWithEmail),
                     style = MaterialTheme.typography.caption,
                     color = MaterialTheme.colors.onBackgroundSecondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-
-                if (showAuthor) {
-                    Text(
-                        text = graphCommit.author.formatted(showEmail = showAuthorWithEmail),
-                        style = MaterialTheme.typography.caption,
-                        color = MaterialTheme.colors.onBackgroundSecondary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
             }
         }
     }
@@ -1380,7 +1398,7 @@ fun CommitsGraph(
 
     Box(
         modifier = modifier
-            .background(nodeColor.copy(alpha = 0.06f))
+            .background(nodeColor.copy(alpha = 0.14f))
             .backgroundIf(isSelected, MaterialTheme.colors.backgroundSelected)
             .fillMaxHeight(),
         contentAlignment = Alignment.CenterStart,
@@ -1837,7 +1855,7 @@ fun Chip(
             .clip(RoundedCornerShape(6.dp))
             .background(MaterialTheme.colors.background)
             .background(color.copy(alpha = 0.22f))
-            .border(width = 1.dp, color = color.copy(alpha = 0.8f), shape = RoundedCornerShape(6.dp))
+            .border(width = 1.dp, color = color.copy(alpha = 0.35f), shape = RoundedCornerShape(6.dp))
             .combinedClickable(onDoubleClick = onCheckoutRef, onClick = {})
             .handOnHover()
     ) {

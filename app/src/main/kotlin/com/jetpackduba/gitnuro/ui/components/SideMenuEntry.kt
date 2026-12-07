@@ -63,7 +63,7 @@ fun SideMenuHeader(
             Icon(
                 painter = icon,
                 contentDescription = null,
-                tint = MaterialTheme.colors.primaryVariant,
+                tint = MaterialTheme.colors.onBackgroundSecondary,
                 modifier = Modifier
                     .size(16.dp),
             )

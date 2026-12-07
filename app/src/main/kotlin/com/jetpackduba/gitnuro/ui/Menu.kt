@@ -408,7 +408,7 @@ fun MenuButton(
             null
         }
     ) {
-        val color = MaterialTheme.colors.onBackground.copy(alpha = if (enabled) 1F else DISABLED_BUTTON_ALPHA)
+        val color = MaterialTheme.colors.onBackground.copy(alpha = if (enabled) 0.85F else DISABLED_BUTTON_ALPHA)
 
         Column(
             modifier = modifier
@@ -416,7 +416,7 @@ fun MenuButton(
                 .clip(RoundedCornerShape(10.dp))
                 .toolbarHover(enabled)
                 .handMouseClickable(enabled) { onClick() }
-                .size(56.dp),
+                .size(width = 68.dp, height = 56.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
@@ -543,7 +543,7 @@ fun ExtendedMenuButton(
     onClick: () -> Unit,
     extendedListItems: List<ContextMenuElement>,
 ) {
-    val color = MaterialTheme.colors.onBackground.copy(alpha = if (enabled) 1F else DISABLED_BUTTON_ALPHA)
+    val color = MaterialTheme.colors.onBackground.copy(alpha = if (enabled) 0.85F else DISABLED_BUTTON_ALPHA)
     val keybinding = if (enabled) keybinding else null
 
     Row(

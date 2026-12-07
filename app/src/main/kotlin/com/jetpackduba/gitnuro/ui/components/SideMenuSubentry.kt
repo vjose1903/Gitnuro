@@ -12,11 +12,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.background
+import androidx.compose.ui.unit.sp
 import com.jetpackduba.gitnuro.extensions.backgroundIf
 import com.jetpackduba.gitnuro.extensions.onDoubleClick
 import com.jetpackduba.gitnuro.theme.backgroundSelected
@@ -54,16 +57,34 @@ fun SideMenuSubentry(
             .padding(horizontal = 6.dp, vertical = 1.dp)
             .clip(RoundedCornerShape(8.dp))
             .backgroundIf(isSelected, MaterialTheme.colors.primary.copy(alpha = 0.18f))
-            .backgroundIf(isHighlighted, MaterialTheme.colors.primary.copy(alpha = 0.55f))
+            .backgroundIf(isHighlighted, Color(0xFF2E7D4F))
             // Applied last on purpose: its pointer input runs before the clickable one
             .then(modifier),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (isHighlighted) {
+            Box(
+                modifier = Modifier
+                    .padding(start = 8.dp)
+                    .size(14.dp)
+                    .clip(RoundedCornerShape(3.dp))
+                    .background(Color(0xFF4CC38A)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = "✓",
+                    color = Color.White,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+        }
+
         Icon(
             painter = painterResource(iconResourcePath),
             contentDescription = null,
             modifier = Modifier
-                .padding(start = 26.dp, end = 8.dp)
+                .padding(start = if (isHighlighted) 10.dp else 26.dp, end = 8.dp)
                 .size(16.dp),
             tint = MaterialTheme.colors.primaryVariant,
         )

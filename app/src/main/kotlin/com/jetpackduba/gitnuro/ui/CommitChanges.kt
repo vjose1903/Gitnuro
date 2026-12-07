@@ -222,6 +222,15 @@ private fun MessageAuthorFooter(
             .clip(RoundedCornerShape(10.dp))
             .background(MaterialTheme.colors.surface),
     ) {
+        Text(
+            text = "commit: ${commit.shortHash}",
+            style = MaterialTheme.typography.caption,
+            color = MaterialTheme.colors.onBackgroundSecondary,
+            modifier = Modifier
+                .align(Alignment.CenterHorizontally)
+                .padding(top = 8.dp, bottom = 2.dp),
+        )
+
         var messageHeight by remember { mutableStateOf(240f) }
         val density = androidx.compose.ui.platform.LocalDensity.current.density
 
@@ -266,6 +275,7 @@ private fun MessageAuthorFooter(
             hash = commit.hash,
             date = commit.date,
             author = commit.author,
+            parents = commit.parentsHashes,
         )
     }
 }
@@ -276,6 +286,7 @@ fun CommitFooter(
     hash: String,
     date: Long,
     author: Identity,
+    parents: List<String> = emptyList(),
 ) {
     var copied by remember(hash) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -300,12 +311,27 @@ fun CommitFooter(
                 .fillMaxSize(),
             verticalArrangement = Arrangement.Center
         ) {
-            TooltipText(
-                text = author.name.orEmpty(),
-                maxLines = 1,
-                style = MaterialTheme.typography.body2,
-                tooltipTitle = author.email.orEmpty(),
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TooltipText(
+                    text = author.name.orEmpty(),
+                    maxLines = 1,
+                    style = MaterialTheme.typography.body2,
+                    tooltipTitle = author.email.orEmpty(),
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+
+                Spacer(modifier = Modifier.weight(1f, fill = true))
+
+                if (parents.isNotEmpty()) {
+                    Text(
+                        text = "parent: " + parents.joinToString(", ") { it.take(7) },
+                        style = MaterialTheme.typography.caption,
+                        color = MaterialTheme.colors.onBackgroundSecondary,
+                        maxLines = 1,
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                    )
+                }
+            }
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(

@@ -13,6 +13,7 @@ import androidx.compose.material.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -99,18 +100,28 @@ fun FilesChangedHeader(
                 maxLines = 1,
             )
 
-            IconButton(
-                onClick = {
-                    onAlternateShowAsTree()
-                },
-                modifier = Modifier.handOnHover()
+            Row(
+                modifier = Modifier
+                    .padding(horizontal = 4.dp)
+                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
+                    .background(MaterialTheme.colors.onBackground.copy(alpha = 0.08f)),
             ) {
-                Icon(
-                    painter = painterResource(if (showAsTree) Res.drawable.list else Res.drawable.tree),
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                    tint = MaterialTheme.colors.onBackground,
-                )
+                listOf(false to "Path", true to "Tree").forEach { (isTree, label) ->
+                    val selected = showAsTree == isTree
+
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.caption,
+                        fontWeight = FontWeight.Medium,
+                        color = if (selected) MaterialTheme.colors.onBackground else MaterialTheme.colors.onBackgroundSecondary,
+                        modifier = Modifier
+                            .clip(androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
+                            .background(if (selected) MaterialTheme.colors.primary.copy(alpha = 0.35f) else androidx.compose.ui.graphics.Color.Transparent)
+                            .handOnHover()
+                            .clickable { if (!selected) onAlternateShowAsTree() }
+                            .padding(horizontal = 10.dp, vertical = 4.dp),
+                    )
+                }
             }
 
             IconButton(

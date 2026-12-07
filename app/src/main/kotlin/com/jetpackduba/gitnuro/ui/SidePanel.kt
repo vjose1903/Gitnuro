@@ -18,6 +18,14 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
 import com.jetpackduba.gitnuro.theme.linesHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -60,7 +68,16 @@ fun SidePanel(
     val searchFocusRequester = remember { FocusRequester() }
     val tabFocusRequester = LocalTabFocusRequester.current
 
+    val commitsCount = viewModel.logState.collectAsState().value.commitList.values.count()
+
     Column(modifier = Modifier.fillMaxSize()) {
+        Text(
+            text = "Viewing $commitsCount",
+            style = MaterialTheme.typography.caption,
+            color = MaterialTheme.colors.onBackgroundSecondary,
+            modifier = Modifier.padding(start = 12.dp, top = 6.dp, bottom = 4.dp),
+        )
+
         FilterTextField(
             value = filter,
             onValueChange = { newValue ->
@@ -159,40 +176,58 @@ fun FilterTextField(
     onValueChange: (String) -> Unit,
     modifier: Modifier,
 ) {
-    AdjustableOutlinedTextField(
+    val shape = RoundedCornerShape(6.dp)
+
+    androidx.compose.foundation.text.BasicTextField(
         value = value,
-        hint = stringResource(Res.string.side_pane_search_hint),
         onValueChange = onValueChange,
-        modifier = modifier,
-        textStyle = LocalTextStyle.current.copy(
-            fontSize = MaterialTheme.typography.body2.fontSize,
-            color = MaterialTheme.colors.onBackground,
-        ),
         singleLine = true,
-        leadingIcon = {
-            Icon(
-                painterResource(Res.drawable.search),
-                contentDescription = null,
-                modifier = Modifier.size(16.dp),
-                tint = if (value.isEmpty()) MaterialTheme.colors.onBackgroundSecondary else MaterialTheme.colors.onBackground
-            )
-        },
-        trailingIcon = {
-            if (value.isNotEmpty()) {
-                IconButton(
-                    onClick = { onValueChange("") },
-                    modifier = Modifier
-                        .size(16.dp)
-                        .handOnHover(),
-                ) {
+        textStyle = MaterialTheme.typography.body2.copy(color = MaterialTheme.colors.onBackground),
+        cursorBrush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colors.primaryVariant),
+        modifier = modifier
+            .padding(end = 8.dp)
+            .fillMaxWidth()
+            .height(30.dp)
+            .clip(shape)
+            .background(MaterialTheme.colors.background)
+            .border(1.dp, MaterialTheme.colors.onBackground.copy(alpha = 0.12f), shape),
+        decorationBox = { innerTextField ->
+            Row(
+                modifier = Modifier.fillMaxSize().padding(horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                    if (value.isEmpty()) {
+                        Text(
+                            text = stringResource(Res.string.side_pane_search_hint),
+                            style = MaterialTheme.typography.body2,
+                            color = MaterialTheme.colors.onBackgroundSecondary,
+                            maxLines = 1,
+                        )
+                    }
+                    innerTextField()
+                }
+
+                if (value.isNotEmpty()) {
                     Icon(
                         painterResource(Res.drawable.close),
                         contentDescription = null,
-                        tint = if (value.isEmpty()) MaterialTheme.colors.onBackgroundSecondary else MaterialTheme.colors.onBackground
+                        tint = MaterialTheme.colors.onBackground,
+                        modifier = Modifier
+                            .size(14.dp)
+                            .handOnHover()
+                            .clickable { onValueChange("") },
+                    )
+                } else {
+                    Icon(
+                        painterResource(Res.drawable.search),
+                        contentDescription = null,
+                        tint = MaterialTheme.colors.onBackgroundSecondary,
+                        modifier = Modifier.size(14.dp),
                     )
                 }
             }
-        }
+        },
     )
 }
 

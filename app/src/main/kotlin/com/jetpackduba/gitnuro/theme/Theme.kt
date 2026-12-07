@@ -32,7 +32,7 @@ val spacedLineHeight = LinesHeight(
 
 val compactLineHeight = LinesHeight(
     fileHeight = 30.dp,
-    logCommitHeight = 30.dp,
+    logCommitHeight = 28.dp,
     sidePanelItemHeight = 30.dp
 )
 
