@@ -21,6 +21,7 @@ fun branchContextMenuItems(
     onRenameBranch: (Branch) -> Unit,
     onCopyBranchNameToClipboard: (Branch) -> Unit,
     onPullLocalBranch: (Branch) -> Unit = {},
+    onPushLocalBranch: (Branch) -> Unit = {},
 ): List<ContextMenuElement> {
 
     return mutableListOf<ContextMenuElement>().apply {
@@ -29,6 +30,14 @@ fun branchContextMenuItems(
                 composableLabel = { stringResource(Res.string.branch_context_menu_pull_branch) },
                 onClick = { onPullLocalBranch(branch) }
             )
+
+            // Only when there are local commits that haven't been pushed yet
+            if ((branch.trackingBranch?.aheadCount ?: 0) > 0) {
+                addContextMenu(
+                    composableLabel = { stringResource(Res.string.branch_context_menu_push_branch) },
+                    onClick = { onPushLocalBranch(branch) }
+                )
+            }
 
             add(ContextMenuElement.ContextSeparator)
         }

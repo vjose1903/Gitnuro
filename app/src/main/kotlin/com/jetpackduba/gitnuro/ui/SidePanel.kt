@@ -210,6 +210,7 @@ fun LazyListScope.localBranches(
                 onChangeDefaultUpstreamBranch = { onChangeDefaultUpstreamBranch(it) },
                 onRenameBranch = { onRenameBranch(it) },
                 onPullBranch = { viewModel.pullLocalBranch(it) },
+                onPushBranch = { viewModel.pushLocalBranch(it) },
                 dragModifier = Modifier.branchDragAndDrop(branch, branchDragState),
                 onCopyBranchNameToClipboard = {
                     scope.launch {
@@ -443,6 +444,7 @@ private fun Branch(
     onChangeDefaultUpstreamBranch: (Branch) -> Unit,
     onRenameBranch: (Branch) -> Unit,
     onPullBranch: (Branch) -> Unit,
+    onPushBranch: (Branch) -> Unit,
     dragModifier: Modifier,
     onCopyBranchNameToClipboard: (Branch) -> Unit,
 ) {
@@ -465,6 +467,7 @@ private fun Branch(
                 onRenameBranch = onRenameBranch,
                 onCopyBranchNameToClipboard = onCopyBranchNameToClipboard,
                 onPullLocalBranch = onPullBranch,
+                onPushLocalBranch = onPushBranch,
             )
         }
     ) {

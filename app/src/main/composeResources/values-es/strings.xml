@@ -120,6 +120,7 @@
     <string name="branch_drop_fast_forward">Fast-forward de %1$s a %2$s</string>
     <string name="branch_drop_merge">Fusionar %1$s en %2$s</string>
     <string name="branch_drop_rebase">Rebase de %1$s sobre %2$s</string>
+    <string name="branch_context_menu_push_branch">Hacer push de la rama</string>
     <string name="branch_context_menu_pull_branch">Hacer pull de la rama</string>
     <string name="branch_context_menu_checkout_branch">Checkout de rama</string>
     <string name="branch_context_menu_merge_branch">Fusionar rama</string>

@@ -11,5 +11,6 @@ interface IPushBranchGitAction {
         pushTags: Boolean,
         pushWithLease: Boolean,
         specificBranch: Branch? = null,
+        localBranch: Branch? = null,
     ): Either<Unit, GitError>
 }

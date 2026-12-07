@@ -120,6 +120,7 @@
     <string name="branch_drop_fast_forward">Fast-forward %1$s to %2$s</string>
     <string name="branch_drop_merge">Merge %1$s into %2$s</string>
     <string name="branch_drop_rebase">Rebase %1$s onto %2$s</string>
+    <string name="branch_context_menu_push_branch">Push</string>
     <string name="branch_context_menu_pull_branch">Pull</string>
     <string name="branch_context_menu_checkout_branch">Checkout branch</string>
     <string name="branch_context_menu_merge_branch">Merge branch</string>

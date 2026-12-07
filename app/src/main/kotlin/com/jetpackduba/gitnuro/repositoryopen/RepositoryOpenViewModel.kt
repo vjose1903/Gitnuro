@@ -637,6 +637,13 @@ class RepositoryOpenViewModel @Inject constructor(
         targetRemoteBranch = branch
     )
 
+    /** Pushes a local branch to its upstream, even if it isn't the checked out one. */
+    fun pushLocalBranch(branch: Branch) = pushBranchUseCase(
+        force = false,
+        pushTags = false,
+        localBranch = branch,
+    )
+
     fun pull(pullType: PullType) = pullBranch(pullType)
 
     fun push(force: Boolean, pushTags: Boolean) = pushBranchUseCase(force, pushTags)
