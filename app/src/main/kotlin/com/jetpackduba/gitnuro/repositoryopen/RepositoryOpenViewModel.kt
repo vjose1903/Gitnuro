@@ -103,6 +103,7 @@ class RepositoryOpenViewModel @Inject constructor(
     private val pushBranchUseCase: PushBranchUseCase,
     private val pullBranchUseCase: PullBranchUseCase,
     private val pullLocalBranchUseCase: PullLocalBranchUseCase,
+    private val branchDropUseCase: BranchDropUseCase,
     private val initializeSubmoduleUseCase: InitializeSubmoduleUseCase,
     private val deleteTagUseCase: DeleteTagUseCase,
     private val applyStashUseCase: ApplyStashUseCase,
@@ -602,6 +603,26 @@ class RepositoryOpenViewModel @Inject constructor(
     fun checkoutBranch(branch: Branch) = checkoutBranchUseCase(branch)
 
     fun rebaseBranch(branch: Branch) = rebaseBranchUseCase(branch)
+
+    // Drag & drop of branches in the side panel. [source] is the dragged branch, [target] the one it was dropped on.
+    suspend fun canFastForwardBranch(target: Branch, source: Branch) =
+        branchDropUseCase.canFastForward(target, source)
+
+    fun fastForwardBranch(target: Branch, source: Branch) {
+        branchDropUseCase.fastForward(target, source, isTargetCurrent = target.isSameBranch(currentBranch.value.data))
+    }
+
+    fun mergeBranchInto(target: Branch, source: Branch) {
+        if (target.isSameBranch(currentBranch.value.data)) {
+            mergeBranch(source)
+        } else {
+            branchDropUseCase.merge(target, source)
+        }
+    }
+
+    fun rebaseBranchOnto(source: Branch, target: Branch) {
+        branchDropUseCase.rebase(source, target, isSourceCurrent = source.isSameBranch(currentBranch.value.data))
+    }
 
 
     fun checkoutRemoteBranch(remoteBranch: Branch) = checkoutBranchUseCase(remoteBranch)

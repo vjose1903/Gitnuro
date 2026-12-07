@@ -52,6 +52,7 @@ fun SidePanel(
     val stashesState by viewModel.stashesState.collectAsState()
     val submodulesState by viewModel.submodulesState.collectAsState()
 
+    val branchDragState = remember { BranchDragState() }
     val searchFocusRequester = remember { FocusRequester() }
     val tabFocusRequester = LocalTabFocusRequester.current
 
@@ -82,6 +83,7 @@ fun SidePanel(
                 branchesState = branchesState,
                 selectedItem = selectedItem,
                 viewModel = viewModel,
+                branchDragState = branchDragState,
                 onChangeDefaultUpstreamBranch = { onNavigate(Screen.BranchChangeUpstream(it)) },
                 onRenameBranch = { onNavigate(Screen.BranchRename(it)) },
             )
@@ -114,6 +116,8 @@ fun SidePanel(
                 onAddSubmodule = { onNavigate(Screen.SubmoduleAdd) },
             )
         }
+
+        BranchDragOverlay(branchDragState, viewModel)
     }
 }
 
@@ -165,6 +169,7 @@ fun LazyListScope.localBranches(
     branchesState: BranchesState,
     selectedItem: SelectedItem,
     viewModel: RepositoryOpenViewModel,
+    branchDragState: BranchDragState,
     onChangeDefaultUpstreamBranch: (Branch) -> Unit,
     onRenameBranch: (Branch) -> Unit,
 ) {
@@ -205,6 +210,7 @@ fun LazyListScope.localBranches(
                 onChangeDefaultUpstreamBranch = { onChangeDefaultUpstreamBranch(it) },
                 onRenameBranch = { onRenameBranch(it) },
                 onPullBranch = { viewModel.pullLocalBranch(it) },
+                dragModifier = Modifier.branchDragAndDrop(branch, branchDragState),
                 onCopyBranchNameToClipboard = {
                     scope.launch {
                         clipboard.setClipboardText(it.simpleName)
@@ -437,6 +443,7 @@ private fun Branch(
     onChangeDefaultUpstreamBranch: (Branch) -> Unit,
     onRenameBranch: (Branch) -> Unit,
     onPullBranch: (Branch) -> Unit,
+    dragModifier: Modifier,
     onCopyBranchNameToClipboard: (Branch) -> Unit,
 ) {
     val isCurrentBranch = currentBranch?.name == branch.name
@@ -468,6 +475,7 @@ private fun Branch(
             isSelected = isSelectedItem,
             onClick = onBranchClicked,
             onDoubleClick = onBranchDoubleClicked,
+            modifier = dragModifier,
         ) {
             if (isCurrentBranch) {
                 Text(

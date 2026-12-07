@@ -33,6 +33,7 @@ fun SideMenuSubentry(
     extraPadding: Dp = 0.dp,
     onClick: () -> Unit,
     onDoubleClick: (() -> Unit)? = null,
+    modifier: Modifier = Modifier,
     additionalInfo: @Composable () -> Unit = {},
 ) {
     Row(
@@ -47,7 +48,9 @@ fun SideMenuSubentry(
                     this
             }
             .padding(start = extraPadding)
-            .backgroundIf(isSelected, MaterialTheme.colors.backgroundSelected),
+            .backgroundIf(isSelected, MaterialTheme.colors.backgroundSelected)
+            // Applied last on purpose: its pointer input runs before the clickable one
+            .then(modifier),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
