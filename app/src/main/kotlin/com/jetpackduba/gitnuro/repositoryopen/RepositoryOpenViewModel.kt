@@ -258,6 +258,20 @@ class RepositoryOpenViewModel @Inject constructor(
         .currentBranch
         .toUiDataState()
 
+    val repositoryName = repositoryDataRepository.repositorySelectionState
+        .map { state ->
+            (state as? RepositorySelectionState.Open)?.path
+                ?.removeGitSuffix()
+                ?.trimEnd('/')
+                ?.substringAfterLast('/')
+                .orEmpty()
+        }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, "")
+
+    val currentBranchName = currentBranch
+        .map { it.data?.simpleName.orEmpty() }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, "")
+
     private val remotes = repositoryDataRepository.remotes.toUiDataState()
 
     private val logBranchesByCommitHash =

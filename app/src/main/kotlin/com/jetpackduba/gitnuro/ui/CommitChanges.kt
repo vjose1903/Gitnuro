@@ -35,7 +35,10 @@ import com.jetpackduba.gitnuro.repositoryopen.CommitChangesAction
 import com.jetpackduba.gitnuro.repositoryopen.CommitChangesState
 import com.jetpackduba.gitnuro.repositoryopen.RepositoryOpenViewModel
 import com.jetpackduba.gitnuro.theme.onBackgroundSecondary
-import com.jetpackduba.gitnuro.theme.tertiarySurface
+import com.jetpackduba.gitnuro.theme.secondarySurface
+import com.jetpackduba.gitnuro.theme.deleteFile
+import com.jetpackduba.gitnuro.theme.addFile
+import com.jetpackduba.gitnuro.theme.conflictFile
 import com.jetpackduba.gitnuro.ui.components.*
 import com.jetpackduba.gitnuro.ui.context_menu.ContextMenuElement
 import com.jetpackduba.gitnuro.ui.context_menu.committedChangesEntriesContextMenuItems
@@ -117,6 +120,13 @@ private fun CommitChangesView(
             .padding(end = 8.dp, bottom = 8.dp)
             .fillMaxSize(),
     ) {
+        MessageAuthorFooter(
+            commit,
+            textScroll,
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
         Column(
             modifier = Modifier
                 .padding(bottom = 4.dp)
@@ -124,6 +134,19 @@ private fun CommitChangesView(
                 .weight(1f, fill = true)
                 .background(MaterialTheme.colors.background)
         ) {
+            val changeTypes = commitChangesState.changes.map { it.changeType }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                ChangeCounter(changeTypes.count { it == org.eclipse.jgit.diff.DiffEntry.ChangeType.MODIFY || it == org.eclipse.jgit.diff.DiffEntry.ChangeType.RENAME || it == org.eclipse.jgit.diff.DiffEntry.ChangeType.COPY }, "modified", MaterialTheme.colors.conflictFile)
+                ChangeCounter(changeTypes.count { it == org.eclipse.jgit.diff.DiffEntry.ChangeType.ADD }, "added", MaterialTheme.colors.addFile)
+                ChangeCounter(changeTypes.count { it == org.eclipse.jgit.diff.DiffEntry.ChangeType.DELETE }, "deleted", MaterialTheme.colors.deleteFile)
+            }
+
             FilesChangedHeader(
                 title = "Files changed",
                 showAsTree = showAsTree,
@@ -182,10 +205,6 @@ private fun CommitChangesView(
             }
         }
 
-        MessageAuthorFooter(
-            commit,
-            textScroll,
-        )
     }
 }
 
@@ -197,8 +216,8 @@ private fun MessageAuthorFooter(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(4.dp))
-            .background(MaterialTheme.colors.background),
+            .clip(RoundedCornerShape(10.dp))
+            .background(MaterialTheme.colors.surface),
     ) {
         SelectionContainer {
             Text(
@@ -237,7 +256,7 @@ fun CommitFooter(
         modifier = Modifier
             .fillMaxWidth()
             .height(72.dp)
-            .background(MaterialTheme.colors.tertiarySurface),
+            .background(MaterialTheme.colors.secondarySurface),
         verticalAlignment = Alignment.CenterVertically
     ) {
         AvatarImage(
@@ -417,4 +436,23 @@ private fun CommitFileEntry(
         onGenerateContextMenu = { onGenerateContextMenu(diffEntry) },
         trailingAction = null,
     )
+}
+@Composable
+private fun ChangeCounter(count: Int, label: String, color: androidx.compose.ui.graphics.Color) {
+    if (count == 0) return
+
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            modifier = Modifier
+                .size(8.dp)
+                .clip(androidx.compose.foundation.shape.CircleShape)
+                .background(color)
+        )
+        Text(
+            text = "$count $label",
+            modifier = Modifier.padding(start = 6.dp),
+            style = MaterialTheme.typography.body2,
+            color = MaterialTheme.colors.onBackground,
+        )
+    }
 }

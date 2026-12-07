@@ -58,6 +58,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.jetpackduba.gitnuro.app.generated.resources.*
 import com.jetpackduba.gitnuro.common.printLog
 import com.jetpackduba.gitnuro.domain.BranchesConstants.LOCAL_PREFIX_LENGTH
@@ -581,8 +582,20 @@ fun CommitsList(
         // Setting a key makes the graph preserve the scroll position when a new line has been added on top (uncommitted changes)
         // Therefore, after popping a stash, the uncommitted changes wouldn't be visible and requires the user scrolling.
         // TODO This should be improved in case it's a dangling branch, shouldn't happen often but could be a thing
+        val commitsInOrder = commitList.values.toList()
+        val nowSeconds = System.currentTimeMillis() / 1000
+        val timeLabels = HashMap<String, String>()
+        var previousTimeLabel: String? = null
+        commitsInOrder.forEach { commit ->
+            val label = relativeTimeLabel(nowSeconds - commit.date)
+            if (label != previousTimeLabel) {
+                timeLabels[commit.hash] = label
+                previousTimeLabel = label
+            }
+        }
+
         items(
-            items = commitList.values.toList(),
+            items = commitsInOrder,
             key = { commit ->
                 commit.hash + commit.lane + branches[commit.hash].orEmpty().joinToString() + tags[commit.hash].orEmpty()
                     .joinToString()
@@ -591,6 +604,7 @@ fun CommitsList(
         { graphNode ->
             val isStash = stashes.contains(graphNode.hash)
             CommitLine(
+                timeLabel = timeLabels[graphNode.hash],
                 graphWidth = graphWidth,
                 graphNode = graphNode,
                 isSelected = selectedCommit?.hash == graphNode.hash,
@@ -693,17 +707,17 @@ fun GraphHeader(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(34.dp)
-                .background(MaterialTheme.colors.tertiarySurface),
+                .height(30.dp)
+                .background(MaterialTheme.colors.surface),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 modifier = Modifier
                     .width(REFS_COLUMN_WIDTH.dp)
                     .padding(start = 16.dp),
-                text = "Branch / Tag",
-                color = MaterialTheme.colors.onBackground,
-                style = MaterialTheme.typography.body2,
+                text = "BRANCH / TAG",
+                color = MaterialTheme.colors.onBackgroundSecondary,
+                style = MaterialTheme.typography.caption.copy(fontSize = 11.sp, letterSpacing = 0.8.sp, fontWeight = FontWeight.SemiBold),
                 maxLines = 1,
             )
 
@@ -711,9 +725,9 @@ fun GraphHeader(
                 modifier = Modifier
                     .width(graphWidth)
                     .padding(start = 16.dp),
-                text = "Graph",
-                color = MaterialTheme.colors.onBackground,
-                style = MaterialTheme.typography.body2,
+                text = "GRAPH",
+                color = MaterialTheme.colors.onBackgroundSecondary,
+                style = MaterialTheme.typography.caption.copy(fontSize = 11.sp, letterSpacing = 0.8.sp, fontWeight = FontWeight.SemiBold),
                 maxLines = 1,
             )
 
@@ -731,9 +745,9 @@ fun GraphHeader(
                 modifier = Modifier
                     .padding(start = 16.dp)
                     .weight(1f),
-                text = "Message",
-                color = MaterialTheme.colors.onBackground,
-                style = MaterialTheme.typography.body2,
+                text = "COMMIT MESSAGE",
+                color = MaterialTheme.colors.onBackgroundSecondary,
+                style = MaterialTheme.typography.caption.copy(fontSize = 11.sp, letterSpacing = 0.8.sp, fontWeight = FontWeight.SemiBold),
                 maxLines = 1,
             )
 
@@ -856,6 +870,7 @@ fun SummaryEntry(
 
 @Composable
 private fun CommitLine(
+    timeLabel: String?,
     graphWidth: Dp,
     graphNode: GraphCommit,
     isSelected: Boolean,
@@ -985,6 +1000,20 @@ private fun CommitLine(
                     .background(nodeColor.copy(alpha = 0.06f))
                     .backgroundIf(isSelected, MaterialTheme.colors.backgroundSelected)
             ) {
+
+                if (timeLabel != null) {
+                    Text(
+                        text = timeLabel,
+                        style = MaterialTheme.typography.caption.copy(fontSize = 10.sp),
+                        color = MaterialTheme.colors.onBackgroundSecondary,
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(end = 4.dp)
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(MaterialTheme.colors.surface)
+                            .padding(horizontal = 6.dp, vertical = 1.dp),
+                    )
+                }
 
                 if (matchesSearchFilter == true) {
                     Box(
@@ -1833,5 +1862,21 @@ fun Chip(
                 endingContent()
             }
         }
+    }
+}
+
+private fun relativeTimeLabel(secondsAgo: Long): String {
+    val minutes = secondsAgo / 60
+    val hours = minutes / 60
+    val days = hours / 24
+
+    return when {
+        hours < 1 -> "Less than 1 hour ago"
+        hours == 1L -> "1 hour ago"
+        hours < 24 -> "$hours hours ago"
+        days == 1L -> "1 day ago"
+        days < 30 -> "$days days ago"
+        days < 365 -> "${days / 30} months ago"
+        else -> "${days / 365} years ago"
     }
 }

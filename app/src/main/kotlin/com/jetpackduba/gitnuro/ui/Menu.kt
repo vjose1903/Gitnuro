@@ -86,17 +86,66 @@ fun Menu(
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        MenuButton(
+        val repositoryName by viewModel.repositoryName.collectAsState()
+        val currentBranchName by viewModel.currentBranchName.collectAsState()
+
+        Row(
             modifier = Modifier
                 .padding(start = 16.dp)
                 .onGloballyPositioned { setPosition(it) },
-            title = stringResource(Res.string.menu_open),
-            icon = painterResource(Res.drawable.open),
-            keybinding = KeybindingOption.OPEN_REPOSITORY.keyBinding,
-            tooltip = stringResource(Res.string.menu_open_tooltip),
-            tooltipEnabled = !showOpenPopup,
-            onClick = { onShowOpenPopupChange(true) },
-        )
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .toolbarHover(true)
+                    .handMouseClickable { onShowOpenPopupChange(true) }
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
+            ) {
+                Text(
+                    text = "repository",
+                    style = MaterialTheme.typography.caption,
+                    color = MaterialTheme.colors.onBackgroundSecondary,
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = repositoryName,
+                        style = MaterialTheme.typography.body1,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                    )
+                    Icon(
+                        painterResource(Res.drawable.expand_more),
+                        contentDescription = null,
+                        tint = MaterialTheme.colors.onBackgroundSecondary,
+                        modifier = Modifier.padding(start = 4.dp).size(16.dp),
+                    )
+                }
+            }
+
+            Icon(
+                painterResource(Res.drawable.chevron_right),
+                contentDescription = null,
+                tint = MaterialTheme.colors.onBackgroundSecondary,
+                modifier = Modifier.padding(horizontal = 4.dp).size(18.dp),
+            )
+
+            Column(modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) {
+                Text(
+                    text = "branch",
+                    style = MaterialTheme.typography.caption,
+                    color = MaterialTheme.colors.onBackgroundSecondary,
+                )
+                Text(
+                    text = currentBranchName,
+                    style = MaterialTheme.typography.body1,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.widthIn(max = 220.dp),
+                )
+            }
+        }
 
         Spacer(modifier = Modifier.weight(1f))
 
