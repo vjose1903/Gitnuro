@@ -4,6 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -135,7 +137,7 @@ fun Modifier.branchDragAndDrop(branch: Branch, state: BranchDragState): Modifier
         )
 }
 
-private class AtWindowOffsetProvider(private val position: IntOffset) : PopupPositionProvider {
+internal class AtWindowOffsetProvider(private val position: IntOffset) : PopupPositionProvider {
     override fun calculatePosition(
         anchorBounds: IntRect,
         windowSize: IntSize,
@@ -208,7 +210,8 @@ fun BranchDragOverlay(
                 elevation = 8.dp,
                 color = MaterialTheme.colors.surface,
             ) {
-                Column(modifier = Modifier.padding(vertical = 4.dp)) {
+                // IntrinsicSize.Max makes the menu as wide as its widest item instead of the whole window
+                Column(modifier = Modifier.width(IntrinsicSize.Max).padding(vertical = 4.dp)) {
                     val sourceName = pending.source.simpleName
                     val targetName = pending.target.simpleName
 
