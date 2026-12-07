@@ -167,6 +167,7 @@ fun StatusPane(
             statusState.hasStagedFiles,
             isAmendRebaseInteractive,
             !statusState.isLoading && statusState.haveConflictsBeenSolved,
+            stagedCount = statusState.staged.size,
             setCommitMessage = {
                 onAction(StatusAction.UpdateCommitMessage(it))
             },
@@ -216,8 +217,8 @@ fun ColumnScope.StatusChangesList(
     val clipboard = LocalClipboard.current
 
     val title = when (entryType) {
-        EntryType.STAGED -> stringResource(Res.string.uncommited_changes_staged_title)
-        EntryType.UNSTAGED -> stringResource(Res.string.uncommited_changes_unstaged_title)
+        EntryType.STAGED -> "${stringResource(Res.string.uncommited_changes_staged_title)} (${statusState.staged.size})"
+        EntryType.UNSTAGED -> "${stringResource(Res.string.uncommited_changes_unstaged_title)} (${statusState.unstaged.size})"
     }
 
     val actionInfo = getActionInfo(entryType)
@@ -443,6 +444,7 @@ private fun CommitField(
     hasStagedFiles: Boolean,
     isAmendRebaseInteractive: Boolean,
     haveConflictsBeenSolved: Boolean,
+    stagedCount: Int,
     setCommitMessage: (TextFieldValue) -> Unit,
     onResetRepoState: () -> Unit,
     onAbortRebase: () -> Unit,
@@ -454,8 +456,12 @@ private fun CommitField(
     val isReadOnlyRebase = repositoryState.isRebasing && !isAmenableRebaseInteractive
     Column(
         modifier = Modifier
-            .height(192.dp)
+            .padding(8.dp)
+            .height(200.dp)
             .fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp))
+            .background(MaterialTheme.colors.surface)
+            .padding(8.dp)
     ) {
         TextField(
             modifier = Modifier
@@ -484,7 +490,7 @@ private fun CommitField(
                     color = MaterialTheme.colors.primaryVariant,
                 )
             },
-            colors = textFieldColors(),
+            colors = textFieldColors(backgroundColor = Color.Transparent),
             textStyle = MaterialTheme.typography.body1,
         )
 
@@ -533,6 +539,7 @@ private fun CommitField(
                 isAmend = isAmend,
                 onAmendChecked = onAmendChecked,
                 onCommit = doCommit,
+                stagedCount = stagedCount,
             )
         }
     }
@@ -545,9 +552,12 @@ fun UncommittedChangesButtons(
     isAmend: Boolean,
     onAmendChecked: (Boolean) -> Unit,
     onCommit: () -> Unit,
+    stagedCount: Int = 0,
 ) {
     val buttonText = if (isAmend)
         stringResource(Res.string.uncommited_changes_primary_button_amend)
+    else if (stagedCount > 0)
+        stringResource(Res.string.uncommited_changes_commit_n_files, stagedCount)
     else
         stringResource(Res.string.uncommited_changes_primary_button_commit)
 
@@ -565,12 +575,12 @@ fun UncommittedChangesButtons(
                 text = buttonText,
                 modifier = Modifier
                     .weight(1f)
-                    .height(36.dp),
+                    .height(40.dp),
                 onClick = {
                     onCommit()
                 },
                 enabled = canCommit || (canAmend && isAmend),
-                shape = RoundedCornerShape(4.dp)
+                shape = RoundedCornerShape(8.dp)
             )
         }
     }
@@ -772,7 +782,7 @@ fun ConfirmationButton(
     ) {
         Text(
             text = text,
-            style = MaterialTheme.typography.body1.copy(color = contentColor),
+            style = MaterialTheme.typography.body1.copy(color = contentColor, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
         )
     }
 }

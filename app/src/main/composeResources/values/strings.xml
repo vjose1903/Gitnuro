@@ -90,6 +90,7 @@
     <string name="uncommited_changes_text_input_label_message_read_only">Commit message (read-only)</string>
     <string name="uncommited_changes_text_input_label_message">Write your commit message here</string>
     <string name="uncommited_changes_primary_button_commit">Commit</string>
+    <string name="uncommited_changes_commit_n_files">Commit changes to %1$d files</string>
     <string name="uncommited_changes_primary_button_amend">Amend</string>
     <string name="uncommited_changes_primary_button_merge">Merge</string>
     <string name="uncommited_changes_primary_button_continue">Continue</string>

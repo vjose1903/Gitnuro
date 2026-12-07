@@ -106,7 +106,7 @@ private const val ARC_DIRECTION_RIGHT = 1
  * Additional number of lanes to simulate to create a margin at the end of the graph.
  */
 private const val MARGIN_GRAPH_LANES = 2
-private const val LANE_WIDTH = 30f
+private const val LANE_WIDTH = 26f
 private const val DIVIDER_WIDTH = 8
 
 /** Width of the "Branch / Tag" column shown at the left of the graph, like GitKraken. */
@@ -1525,7 +1525,7 @@ fun CommitNode(
     if (isStash) {
         Box(
             modifier = modifier
-                .size(30.dp)
+                .size(22.dp)
                 .border(2.dp, color, shape = CircleShape)
                 .clip(CircleShape)
                 .background(MaterialTheme.colors.background),
@@ -1533,7 +1533,7 @@ fun CommitNode(
         ) {
             Image(
                 painterResource(Res.drawable.stash),
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(14.dp),
                 contentDescription = null,
                 colorFilter = ColorFilter.tint(color),
             )
@@ -1544,7 +1544,7 @@ fun CommitNode(
         if (isMerge) {
             Box(
                 modifier = modifier
-                    .size(30.dp),
+                    .size(22.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Box(
@@ -1564,7 +1564,7 @@ fun CommitNode(
         ) {
             Box(
                 modifier = modifier
-                    .size(30.dp)
+                    .size(22.dp)
                     .border(2.dp, color, shape = shape)
                     .clip(shape)
             ) {
@@ -1607,7 +1607,7 @@ fun UncommittedChangesGraphNode(
 
                 drawCircle(
                     color = colors[0],
-                    radius = 15f * density,
+                    radius = 11f * density,
                     center = Offset(laneWidthWithDensity, this.center.y),
                 )
             }
@@ -1851,12 +1851,12 @@ fun Chip(
                 }
                 Text(
                     text = text,
-                    style = MaterialTheme.typography.body2,
+                    style = MaterialTheme.typography.body2.copy(fontSize = 12.sp),
                     color = MaterialTheme.colors.onBackground,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false)
-                        .padding(start = if (showLeadingIcon) 6.dp else 12.dp, end = 6.dp)
+                        .padding(start = if (showLeadingIcon) 6.dp else 8.dp, end = 6.dp)
                 )
 
                 endingContent()

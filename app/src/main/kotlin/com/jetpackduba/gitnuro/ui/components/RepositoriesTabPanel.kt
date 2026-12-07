@@ -24,6 +24,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.jetpackduba.gitnuro.app.generated.resources.Res
 import com.jetpackduba.gitnuro.app.generated.resources.close
+import com.jetpackduba.gitnuro.app.generated.resources.folder
+import com.jetpackduba.gitnuro.theme.onBackgroundSecondary
 import com.jetpackduba.gitnuro.extensions.handMouseClickable
 import com.jetpackduba.gitnuro.extensions.handOnHover
 import com.jetpackduba.gitnuro.extensions.onMiddleMouseButtonClick
@@ -201,10 +203,19 @@ fun Tab(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
+            Icon(
+                painterResource(Res.drawable.folder),
+                contentDescription = null,
+                tint = if (isSelected) MaterialTheme.colors.primaryVariant else MaterialTheme.colors.onBackgroundSecondary,
+                modifier = Modifier
+                    .padding(start = 12.dp)
+                    .size(16.dp),
+            )
+
             Text(
                 text = title,
                 modifier = Modifier
-                    .padding(start = 16.dp)
+                    .padding(start = 8.dp)
                     .weight(1f)
                     .widthIn(max = 720.dp),
                 overflow = TextOverflow.Ellipsis,

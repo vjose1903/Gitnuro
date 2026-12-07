@@ -65,7 +65,7 @@ fun FilesChangedHeader(
             modifier = Modifier
                 .height(34.dp)
                 .fillMaxWidth()
-                .background(color = MaterialTheme.colors.tertiarySurface)
+                .background(color = MaterialTheme.colors.surface)
                 .hoverable(headerHoverInteraction),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -74,7 +74,7 @@ fun FilesChangedHeader(
                     .padding(start = 16.dp, end = 8.dp)
                     .weight(1f),
                 text = title,
-                fontWeight = FontWeight.Normal,
+                fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Left,
                 color = MaterialTheme.colors.onBackground,
                 style = MaterialTheme.typography.body2,

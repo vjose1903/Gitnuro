@@ -282,14 +282,14 @@ fun showPopup(
                     )
                 )
                 .clip(MaterialTheme.shapes.small)
-                .background(MaterialTheme.colors.background)
+                .background(MaterialTheme.colors.surface)
                 .width(IntrinsicSize.Max)
                 .widthIn(min = 180.dp)
                 .run {
                     if (MaterialTheme.colors.isDark) {
                         this.border(
-                            2.dp,
-                            MaterialTheme.colors.onBackground.copy(alpha = 0.2f),
+                            1.dp,
+                            MaterialTheme.colors.onBackground.copy(alpha = 0.12f),
                             shape = MaterialTheme.shapes.small
                         )
                     } else

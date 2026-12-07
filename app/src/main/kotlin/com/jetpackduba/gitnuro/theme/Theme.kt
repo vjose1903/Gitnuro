@@ -31,9 +31,9 @@ val spacedLineHeight = LinesHeight(
 )
 
 val compactLineHeight = LinesHeight(
-    fileHeight = 34.dp,
-    logCommitHeight = 34.dp,
-    sidePanelItemHeight = 34.dp
+    fileHeight = 30.dp,
+    logCommitHeight = 30.dp,
+    sidePanelItemHeight = 30.dp
 )
 
 @Composable

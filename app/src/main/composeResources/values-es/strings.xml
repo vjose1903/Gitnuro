@@ -90,6 +90,7 @@
     <string name="uncommited_changes_text_input_label_message_read_only">Mensaje de commit (solo lectura)</string>
     <string name="uncommited_changes_text_input_label_message">Escribe el mensaje de commit aquí</string>
     <string name="uncommited_changes_primary_button_commit">Commit</string>
+    <string name="uncommited_changes_commit_n_files">Hacer commit de %1$d archivos</string>
     <string name="uncommited_changes_primary_button_amend">Modificar</string>
     <string name="uncommited_changes_primary_button_merge">Fusionar</string>
     <string name="uncommited_changes_primary_button_continue">Continuar</string>
