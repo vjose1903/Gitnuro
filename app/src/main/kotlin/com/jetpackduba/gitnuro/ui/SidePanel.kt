@@ -475,6 +475,24 @@ private fun Branch(
                     modifier = Modifier.padding(horizontal = 16.dp),
                 )
             }
+
+            val behind = branch.trackingBranch?.behindCount ?: 0
+            val ahead = branch.trackingBranch?.aheadCount ?: 0
+
+            if (behind > 0 || ahead > 0) {
+                Text(
+                    text = listOfNotNull(
+                        behind.takeIf { it > 0 }?.let { "$it↓" },
+                        ahead.takeIf { it > 0 }?.let { "$it↑" },
+                    ).joinToString(" "),
+                    color = MaterialTheme.colors.onBackgroundSecondary,
+                    style = MaterialTheme.typography.caption,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier.padding(end = 12.dp),
+                )
+            }
         }
     }
 }

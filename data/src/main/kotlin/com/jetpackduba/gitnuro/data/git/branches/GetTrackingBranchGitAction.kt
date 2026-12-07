@@ -7,7 +7,9 @@ import com.jetpackduba.gitnuro.domain.errors.GitError
 import com.jetpackduba.gitnuro.domain.interfaces.IGetTrackingBranchGitAction
 import com.jetpackduba.gitnuro.domain.models.Branch
 import com.jetpackduba.gitnuro.domain.models.TrackingBranch
+import org.eclipse.jgit.lib.BranchTrackingStatus
 import org.eclipse.jgit.lib.Config
+import org.eclipse.jgit.lib.Constants
 import org.eclipse.jgit.lib.Repository
 import javax.inject.Inject
 
@@ -27,7 +29,14 @@ class GetTrackingBranchGitAction @Inject constructor(
             val branch: String? = config.getString("branch", refName, "merge")
 
             if (remote != null && branch != null) {
-                TrackingBranch(remote, branch.removePrefix(BranchesConstants.UPSTREAM_BRANCH_CONFIG_PREFIX))
+                val status = BranchTrackingStatus.of(repository, "${Constants.R_HEADS}$refName")
+
+                TrackingBranch(
+                    remote = remote,
+                    branch = branch.removePrefix(BranchesConstants.UPSTREAM_BRANCH_CONFIG_PREFIX),
+                    aheadCount = status?.aheadCount ?: 0,
+                    behindCount = status?.behindCount ?: 0,
+                )
             } else {
                 null
             }
