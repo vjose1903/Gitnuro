@@ -20,9 +20,19 @@ fun branchContextMenuItems(
     onChangeDefaultUpstreamBranch: (Branch) -> Unit,
     onRenameBranch: (Branch) -> Unit,
     onCopyBranchNameToClipboard: (Branch) -> Unit,
+    onPullLocalBranch: (Branch) -> Unit = {},
 ): List<ContextMenuElement> {
 
     return mutableListOf<ContextMenuElement>().apply {
+        if (isLocal && branch.trackingBranch != null) {
+            addContextMenu(
+                composableLabel = { stringResource(Res.string.branch_context_menu_pull_branch) },
+                onClick = { onPullLocalBranch(branch) }
+            )
+
+            add(ContextMenuElement.ContextSeparator)
+        }
+
         if (!isCurrentBranch) {
             addContextMenu(
                 composableLabel = { stringResource(Res.string.branch_context_menu_checkout_branch) },

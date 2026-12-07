@@ -102,6 +102,7 @@ class RepositoryOpenViewModel @Inject constructor(
     private val syncSubmoduleUseCase: SyncSubmoduleUseCase,
     private val pushBranchUseCase: PushBranchUseCase,
     private val pullBranchUseCase: PullBranchUseCase,
+    private val pullLocalBranchUseCase: PullLocalBranchUseCase,
     private val initializeSubmoduleUseCase: InitializeSubmoduleUseCase,
     private val deleteTagUseCase: DeleteTagUseCase,
     private val applyStashUseCase: ApplyStashUseCase,
@@ -627,6 +628,18 @@ class RepositoryOpenViewModel @Inject constructor(
 
     fun openTerminal() {
         openRepositoryInTerminalGitAction()
+    }
+
+    /**
+     * Pulls a local branch from its upstream. If it's the current branch it behaves like a regular pull,
+     * otherwise it fetches and fast-forwards it without checking it out.
+     */
+    fun pullLocalBranch(branch: Branch) {
+        if (branch.isSameBranch(currentBranch.value.data)) {
+            pullBranch(PullType.DEFAULT)
+        } else {
+            pullLocalBranchUseCase(branch)
+        }
     }
 
     fun pullFromRemoteBranch(branch: Branch) {

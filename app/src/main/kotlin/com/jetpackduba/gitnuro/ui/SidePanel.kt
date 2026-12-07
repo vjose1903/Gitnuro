@@ -204,6 +204,7 @@ fun LazyListScope.localBranches(
                 onDeleteBranch = { viewModel.deleteLocalBranch(it) },
                 onChangeDefaultUpstreamBranch = { onChangeDefaultUpstreamBranch(it) },
                 onRenameBranch = { onRenameBranch(it) },
+                onPullBranch = { viewModel.pullLocalBranch(it) },
                 onCopyBranchNameToClipboard = {
                     scope.launch {
                         clipboard.setClipboardText(it.simpleName)
@@ -435,6 +436,7 @@ private fun Branch(
     onDeleteBranch: (Branch) -> Unit,
     onChangeDefaultUpstreamBranch: (Branch) -> Unit,
     onRenameBranch: (Branch) -> Unit,
+    onPullBranch: (Branch) -> Unit,
     onCopyBranchNameToClipboard: (Branch) -> Unit,
 ) {
     val isCurrentBranch = currentBranch?.name == branch.name
@@ -454,7 +456,8 @@ private fun Branch(
                 onPullFromRemoteBranch = {},
                 onChangeDefaultUpstreamBranch = onChangeDefaultUpstreamBranch,
                 onRenameBranch = onRenameBranch,
-                onCopyBranchNameToClipboard = onCopyBranchNameToClipboard
+                onCopyBranchNameToClipboard = onCopyBranchNameToClipboard,
+                onPullLocalBranch = onPullBranch,
             )
         }
     ) {

@@ -326,6 +326,10 @@ interface TabScopeGitActionsModule {
 
     @Binds
     @TabScope
+    fun bindsPullLocalBranchGitAction(action: PullLocalBranchGitAction): IPullLocalBranchGitAction
+
+    @Binds
+    @TabScope
     fun bindsPushBranchGitAction(action: PushBranchGitAction): IPushBranchGitAction
 
     @Binds
