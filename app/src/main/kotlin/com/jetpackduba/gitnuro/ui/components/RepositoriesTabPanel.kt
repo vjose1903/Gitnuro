@@ -1,5 +1,11 @@
 package com.jetpackduba.gitnuro.ui.components
 
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.zIndex
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -64,9 +70,11 @@ fun <T : TabInformationProvider> TabsRow(
 ) {
     var renameTarget by remember { mutableStateOf<String?>(null) }
     val latestTabs by rememberUpdatedState(tabs)
-    var draggedTab by remember { mutableStateOf<TabInformation<T>?>(null) }
-    var tabsBeforeDrag by remember { mutableStateOf<List<TabInformation<T>>>(emptyList()) }
-    val dropScope = rememberCoroutineScope()
+    var dragIndex by remember { mutableStateOf<Int?>(null) }
+    var dragDelta by remember { mutableStateOf(0f) }
+    var dragStartX by remember { mutableStateOf(0f) }
+    var dragGroupId by remember { mutableStateOf<String?>(null) }
+    val chipWidths = remember { mutableMapOf<String, Int>() }
 
     fun pathOf(tab: TabInformation<T>): String? = tab.extraInfo.value
 
@@ -79,50 +87,146 @@ fun <T : TabInformationProvider> TabsRow(
         if (to != from) onMoveTab(from, to)
     }
 
-    // Dropping a tab between two tabs of a group makes it join the group; dropping it away from its own group makes it
-    // leave (same behaviour as Chrome). It's evaluated once the drag finished, with the final order of the tabs.
-    fun applyGroupDrop() {
-        val tab = draggedTab ?: return
-        draggedTab = null
+    fun groupOfTab(tab: TabInformation<T>?): TabGroup? = tab?.let { TabGroupsStore.groupOf(pathOf(it)) }
 
-        dropScope.launch {
-            delay(80) // Let the new order of the tabs reach the list
+    /** Reorders the real list of tabs so it ends up like [newList]. */
+    fun applyOrder(newList: List<TabInformation<T>>) {
+        val cur = tabs.toMutableList()
+        newList.forEachIndexed { i, t ->
+            val from = cur.indexOf(t)
+            if (from >= 0 && from != i) {
+                onMoveTab(from, i)
+                cur.add(i, cur.removeAt(from))
+            }
+        }
+    }
 
-            val list = latestTabs
-            val index = list.indexOf(tab)
-            val path = pathOf(tab)
-            if (index < 0 || path == null) return@launch
+    // Tabs of a group always have to be next to each other. Used to repair the order after any change.
+    fun groupedOrder(list: List<TabInformation<T>>): List<TabInformation<T>> {
+        val result = mutableListOf<TabInformation<T>>()
+        val emitted = mutableSetOf<String>()
+        list.forEach { tab ->
+            val group = groupOfTab(tab)
+            if (group == null) {
+                result += tab
+            } else if (emitted.add(group.id)) {
+                result += list.filter { groupOfTab(it)?.id == group.id }
+            }
+        }
+        return result
+    }
 
-            val before = list.getOrNull(index - 1)?.let { TabGroupsStore.groupOf(pathOf(it)) }
-            val after = list.getOrNull(index + 1)?.let { TabGroupsStore.groupOf(pathOf(it)) }
-            val own = TabGroupsStore.groupOf(path)
+    /** What would happen if the tab (or group) being dragged was dropped at [pointerX]. */
+    class DropPlan(
+        val newList: List<TabInformation<T>>,
+        val joinGroup: TabGroup?,
+        val isGroupMove: Boolean,
+        val indicatorX: Float?,
+    )
 
-            // Groups whose tabs were crossed while dragging, and that now are right next to the dragged tab
-            val originalIndex = tabsBeforeDrag.indexOf(tab)
-            val crossedGroups = if (originalIndex >= 0) {
-                val range = if (originalIndex < index) originalIndex + 1..index else index until originalIndex
-                tabsBeforeDrag.slice(range.first.coerceAtLeast(0)..range.last.coerceAtMost(tabsBeforeDrag.lastIndex))
-                    .filter { it != tab }
-                    .mapNotNull { TabGroupsStore.groupOf(pathOf(it)) }
-                    .map { it.id }
-                    .toSet()
-            } else emptySet()
-            val joinedByCrossing = listOfNotNull(before, after).firstOrNull {
-                it.id in crossedGroups && it.id != own?.id
+    fun planDrop(
+        pointerX: Float,
+        draggedIndex: Int,
+        movedGroupId: String?,
+        stateHorizontal: androidx.compose.foundation.lazy.LazyListState,
+    ): DropPlan? {
+        val dragged = tabs.getOrNull(draggedIndex) ?: return null
+        val infos = stateHorizontal.layoutInfo.visibleItemsInfo.filter { it.size > 0 }
+        val target = infos.firstOrNull { pointerX >= it.offset && pointerX < it.offset + it.size }
+        val targetTab = target?.let { tabs.getOrNull(it.index) }
+
+        fun indicatorFor(rest: List<TabInformation<T>>, position: Int): Float? {
+            val next = rest.getOrNull(position)
+            val nextInfo = infos.firstOrNull { tabs.getOrNull(it.index) == next }
+            if (nextInfo != null) return nextInfo.offset.toFloat()
+            val lastInfo = infos.lastOrNull { tabs.getOrNull(it.index) != dragged } ?: return null
+            return (lastInfo.offset + lastInfo.size).toFloat()
+        }
+
+        if (movedGroupId != null) {
+            // The whole group moves as one block
+            val members = tabs.filter { groupOfTab(it)?.id == movedGroupId }
+            val rest = tabs.filter { it !in members }
+            if (targetTab != null && targetTab in members) return null
+
+            val position = if (targetTab == null) {
+                if (infos.isNotEmpty() && pointerX < infos.first().offset) 0 else rest.size
+            } else {
+                val targetGroup = groupOfTab(targetTab)
+                val unit = if (targetGroup != null) tabs.filter { groupOfTab(it)?.id == targetGroup.id } else listOf(targetTab)
+                val unitInfos = infos.filter { info -> tabs.getOrNull(info.index) in unit }
+                val start = unitInfos.minOf { it.offset }
+                val end = unitInfos.maxOf { it.offset + it.size }
+                if (pointerX < (start + end) / 2f) rest.indexOf(unit.first()) else rest.indexOf(unit.last()) + 1
             }
 
-            when {
-                joinedByCrossing != null -> TabGroupsStore.addToGroup(path, joinedByCrossing.id)
+            return DropPlan(rest.take(position) + members + rest.drop(position), null, true, indicatorFor(rest, position))
+        }
 
-                before != null && before.id == after?.id -> {
-                    if (own?.id != before.id) TabGroupsStore.addToGroup(path, before.id)
+        if (targetTab == dragged) return null
+
+        val rest = tabs.filter { it != dragged }
+        var joinGroup: TabGroup? = null
+        val position: Int
+
+        if (targetTab == null) {
+            position = if (infos.isNotEmpty() && pointerX < infos.first().offset) 0 else rest.size
+        } else {
+            val targetGroup = groupOfTab(targetTab)
+            val targetInfo = target
+            val isFirstOfTargetGroup = targetGroup != null &&
+                    groupOfTab(tabs.getOrNull(tabs.indexOf(targetTab) - 1))?.id != targetGroup.id
+            val chipWidth = chipWidths[targetGroup?.id] ?: 0
+            val overChip = isFirstOfTargetGroup && pointerX < targetInfo.offset + chipWidth
+
+            if (targetGroup == null) {
+                position = if (pointerX < targetInfo.offset + targetInfo.size / 2f) rest.indexOf(targetTab)
+                else rest.indexOf(targetTab) + 1
+            } else if (overChip) {
+                if (targetGroup.collapsed && pointerX >= targetInfo.offset + chipWidth / 2f) {
+                    // Dropped on the right half of a collapsed group: the tab joins it
+                    joinGroup = targetGroup
+                    position = rest.indexOfLast { groupOfTab(it)?.id == targetGroup.id } + 1
+                } else {
+                    position = rest.indexOf(targetTab)
                 }
+            } else {
+                // Dropped over a tab of a group: it joins that group
+                joinGroup = targetGroup
+                position = if (pointerX < targetInfo.offset + targetInfo.size / 2f) rest.indexOf(targetTab)
+                else rest.indexOf(targetTab) + 1
+            }
+        }
 
-                own != null && before?.id != own.id && after?.id != own.id -> {
-                    TabGroupsStore.removePath(path)
+        return DropPlan(rest.take(position) + dragged + rest.drop(position), joinGroup, false, indicatorFor(rest, position))
+    }
+
+    fun finishDrag(stateHorizontal: androidx.compose.foundation.lazy.LazyListState) {
+        val draggedIndex = dragIndex ?: return
+        val pointerX = dragStartX + dragDelta
+        val movedGroupId = dragGroupId
+        dragIndex = null
+        dragDelta = 0f
+        dragGroupId = null
+
+        val dragged = tabs.getOrNull(draggedIndex) ?: return
+        val plan = planDrop(pointerX, draggedIndex, movedGroupId, stateHorizontal) ?: return
+
+        if (!plan.isGroupMove) {
+            val path = pathOf(dragged)
+            val ownGroup = TabGroupsStore.groupOf(path)
+            if (path != null) {
+                when {
+                    plan.joinGroup != null -> if (ownGroup?.id != plan.joinGroup.id) {
+                        TabGroupsStore.addToGroup(path, plan.joinGroup.id)
+                    }
+
+                    ownGroup != null -> TabGroupsStore.removePath(path)
                 }
             }
         }
+
+        applyOrder(plan.newList)
     }
 
     fun tabMenu(tab: TabInformation<T>): List<ContextMenuElement> {
@@ -159,6 +263,9 @@ fun <T : TabInformationProvider> TabsRow(
     }
 
     val stateHorizontal = rememberLazyListState()
+
+    val livePlan = dragIndex?.let { planDrop(dragStartX + dragDelta, it, dragGroupId, stateHorizontal) }
+    val liveDraggedTab = dragIndex?.let { tabs.getOrNull(it) }
     val scrollAdapter = rememberScrollbarAdapter(stateHorizontal)
 
     val canBeScrolled by remember {
@@ -195,27 +302,63 @@ fun <T : TabInformationProvider> TabsRow(
         }
 
 
-        val dragDropState = rememberHorizontalDragDropState(stateHorizontal) { fromIndex, toIndex ->
-            onMoveTab(fromIndex, toIndex)
+        val draggableState = rememberDraggableState { dragDelta += it }
+
+        LaunchedEffect(tabs.map { it.extraInfo.value }, TabGroupsStore.groups.map { it.paths }) {
+            if (dragIndex != null) return@LaunchedEffect
+            val desired = groupedOrder(tabs)
+            if (desired != tabs) applyOrder(desired)
         }
 
         Row {
+            IconButton(
+                onClick = {
+                    onAddNewTab()
+                },
+                modifier = Modifier
+                    .size(36.dp)
+                    .handOnHover()
+                    .align(Alignment.CenterVertically),
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Add,
+                    contentDescription = null,
+                    tint = MaterialTheme.colors.primaryVariant,
+                )
+            }
+
+            Box(modifier = Modifier.weight(1f)) {
             LazyRow(
                 modifier = Modifier
+                    .fillMaxWidth()
                     .height(36.dp)
-                    .weight(1f, false)
-                    .horizontalDragContainer(
-                        dragDropState = dragDropState,
-                        onDragEnded = { applyGroupDrop() },
-                        onDraggedItem = {
-                            val tab = tabs.getOrNull(it)
-                            draggedTab = tab
-                            tabsBeforeDrag = tabs
+                    .draggable(
+                        state = draggableState,
+                        orientation = Orientation.Horizontal,
+                        startDragImmediately = false,
+                        onDragStarted = { offset ->
+                            val info = stateHorizontal.layoutInfo.visibleItemsInfo
+                                .firstOrNull { offset.x >= it.offset && offset.x < it.offset + it.size }
+                            val tab = info?.let { tabs.getOrNull(it.index) }
 
-                            if (tab != null) {
-                                onTabSelected(tab)
+                            dragStartX = offset.x
+                            dragDelta = 0f
+                            dragGroupId = null
+
+                            if (info != null && tab != null) {
+                                val group = groupOfTab(tab)
+                                val isFirst = group != null &&
+                                        groupOfTab(tabs.getOrNull(info.index - 1))?.id != group.id
+                                // Dragging the chip of a group moves the whole group
+                                if (group != null && isFirst && offset.x < info.offset + (chipWidths[group.id] ?: 0)) {
+                                    dragGroupId = group.id
+                                } else {
+                                    onTabSelected(tab)
+                                }
+                                dragIndex = info.index
                             }
                         },
+                        onDragStopped = { finishDrag(stateHorizontal) },
                     ),
                 state = stateHorizontal,
             ) {
@@ -223,18 +366,41 @@ fun <T : TabInformationProvider> TabsRow(
                     items = tabs,
                     key = { _, tab -> tab.data }
                 ) { index, tab ->
-                    HorizontalDraggableItem(dragDropState, index) { _ ->
+                    Column(
+                        modifier = if (dragIndex == index) {
+                            Modifier
+                                .zIndex(1f)
+                                .graphicsLayer { translationX = dragDelta }
+                                .then(
+                                    if (dragGroupId == null) Modifier.border(
+                                        1.5.dp,
+                                        (livePlan?.joinGroup?.composeColor ?: Color.White.copy(alpha = 0.5f)),
+                                        RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp),
+                                    ) else Modifier
+                                )
+                        } else Modifier
+                    ) {
                         val tooltip by tab.extraInfo.collectAsState()
                         val tabName by tab.name.collectAsState()
 
                         val group = TabGroupsStore.groupOf(tooltip)
                         val previousGroup = TabGroupsStore.groupOf(tabs.getOrNull(index - 1)?.extraInfo?.value)
                         val isSelected = currentTab == tab
-                        val isHidden = group != null && group.collapsed
+                        val isDraggedTab = dragIndex == index && dragGroupId == null
+                        val tabColor = if (isDraggedTab && livePlan != null) livePlan.joinGroup?.composeColor else group?.composeColor
+                        val isDropTarget = livePlan != null && !livePlan.isGroupMove && group != null && livePlan.joinGroup?.id == group.id
+                        val isFirstOfGroup = group != null && group.id != previousGroup?.id
+                        val isHidden = group != null && (group.collapsed ||
+                                (dragGroupId == group.id && !isFirstOfGroup))
 
                         Row(modifier = Modifier.fillMaxHeight()) {
                             if (group != null && group.id != previousGroup?.id) {
-                                TabGroupChip(group = group, onRename = { renameTarget = group.id })
+                                TabGroupChip(
+                                    group = group,
+                                    onRename = { renameTarget = group.id },
+                                    onWidth = { w -> chipWidths[group.id] = w },
+                                    highlighted = isDropTarget,
+                                )
                             }
 
                             androidx.compose.animation.AnimatedVisibility(
@@ -252,7 +418,8 @@ fun <T : TabInformationProvider> TabsRow(
                                             modifier = Modifier,
                                             title = tabName ?: defaultTabName,
                                             isSelected = isSelected,
-                                            groupColor = group?.composeColor,
+                                            groupColor = tabColor,
+                                            hideAccent = isDraggedTab && tabColor == null,
                                             onClick = {
                                                 onTabSelected(tab)
                                             },
@@ -269,21 +436,21 @@ fun <T : TabInformationProvider> TabsRow(
                 }
             }
 
-            IconButton(
-                onClick = {
-                    onAddNewTab()
-                },
-                modifier = Modifier
-                    .size(36.dp)
-                    .handOnHover()
-                    .align(Alignment.CenterVertically),
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Add,
-                    contentDescription = null,
-                    tint = MaterialTheme.colors.primaryVariant,
+            val indicatorX = livePlan?.indicatorX
+            if (indicatorX != null) {
+                val density = androidx.compose.ui.platform.LocalDensity.current
+                val indicatorColor = livePlan.joinGroup?.composeColor ?: Color.White
+                Box(
+                    modifier = Modifier
+                        .offset(x = with(density) { indicatorX.toDp() } - 1.5.dp, y = 5.dp)
+                        .size(width = 3.dp, height = 26.dp)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(indicatorColor)
                 )
             }
+            }
+
+
         }
     }
 
@@ -315,6 +482,7 @@ fun Tab(
     onClick: () -> Unit,
     onCloseTab: () -> Unit,
     groupColor: Color? = null,
+    hideAccent: Boolean = false,
 ) {
     val hoverInteraction = remember { MutableInteractionSource() }
     val isHovered by hoverInteraction.collectIsHoveredAsState()
@@ -383,7 +551,7 @@ fun Tab(
             }
         }
 
-        if (isSelected || groupColor != null) {
+        if (!hideAccent && (isSelected || groupColor != null)) {
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
@@ -397,7 +565,7 @@ fun Tab(
 
 
 @Composable
-private fun TabGroupChip(group: TabGroup, onRename: () -> Unit) {
+private fun TabGroupChip(group: TabGroup, onRename: () -> Unit, onWidth: (Int) -> Unit, highlighted: Boolean = false) {
     fun menu(): List<ContextMenuElement> {
         val items = mutableListOf<ContextMenuElement>()
         items += ContextMenuElement.ContextTextEntry(label = "Rename group", onClick = onRename)
@@ -420,7 +588,10 @@ private fun TabGroupChip(group: TabGroup, onRename: () -> Unit) {
     }
 
     Box(
-        modifier = Modifier.fillMaxHeight().padding(horizontal = 4.dp),
+        modifier = Modifier
+            .fillMaxHeight()
+            .onSizeChanged { onWidth(it.width) }
+            .padding(horizontal = 4.dp),
         contentAlignment = Alignment.Center,
     ) {
         ContextMenu(items = { menu() }) {
@@ -428,6 +599,7 @@ private fun TabGroupChip(group: TabGroup, onRename: () -> Unit) {
                 modifier = Modifier
                     .clip(RoundedCornerShape(7.dp))
                     .background(group.composeColor)
+                    .then(if (highlighted) Modifier.border(2.dp, Color.White, RoundedCornerShape(7.dp)) else Modifier)
                     .handMouseClickable { TabGroupsStore.toggleCollapsed(group.id) }
                     .padding(horizontal = if (group.name.isEmpty()) 8.dp else 9.dp, vertical = 3.dp),
             ) {

@@ -135,7 +135,7 @@ class HorizontalDragDropState internal constructor(
         val middleOffset = startOffset + (endOffset - startOffset) / 2f
 
         val targetItem = state.layoutInfo.visibleItemsInfo.find { item ->
-            middleOffset.toInt() in item.offset..item.offsetEnd &&
+            item.size > 0 && middleOffset.toInt() in item.offset..item.offsetEnd &&
                     draggingItem.index != item.index
         }
 
@@ -290,6 +290,7 @@ class VerticalDragDropState internal constructor(
 fun Modifier.horizontalDragContainer(
     dragDropState: HorizontalDragDropState,
     onDragEnded: () -> Unit = {},
+    onDragStartedAt: (Float) -> Unit = {},
     onDraggedItem: (Int) -> Unit,
 ): Modifier {
     val state = rememberDraggableState {
@@ -301,6 +302,7 @@ fun Modifier.horizontalDragContainer(
         orientation = Orientation.Horizontal,
         startDragImmediately = false,
         onDragStarted = {
+            onDragStartedAt(it.x)
             dragDropState.onDragStart(it)
             val index = dragDropState.draggingItemIndex
 
