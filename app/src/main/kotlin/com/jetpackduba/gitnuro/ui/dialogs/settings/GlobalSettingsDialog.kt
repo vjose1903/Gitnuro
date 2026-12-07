@@ -751,6 +751,7 @@ private fun Appearance(settingsViewState: SettingsViewState, onAction: (Settings
         currentOption = avatarProvider,
         dropDownOptions = listOf(
             DropDownOption(AvatarProviderType.None, "None"),
+            DropDownOption(AvatarProviderType.GitHub, "GitHub + Gravatar"),
             DropDownOption(AvatarProviderType.Gravatar, "Gravatar"),
         ),
         onOptionSelected = {
