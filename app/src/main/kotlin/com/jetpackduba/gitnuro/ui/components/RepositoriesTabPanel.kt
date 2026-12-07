@@ -408,7 +408,9 @@ private fun TabGroupChip(group: TabGroup, onRename: () -> Unit) {
         items += ContextMenuElement.ContextSeparator
         TAB_GROUP_COLORS.forEach { (colorName, colorValue) ->
             items += ContextMenuElement.ContextTextEntry(
-                label = (if (colorValue == group.color) "\u2713 " else "    ") + colorName,
+                label = colorName,
+                dotColor = Color(colorValue),
+                dotSelected = colorValue == group.color,
                 onClick = { TabGroupsStore.setColor(group.id, colorValue) },
             )
         }

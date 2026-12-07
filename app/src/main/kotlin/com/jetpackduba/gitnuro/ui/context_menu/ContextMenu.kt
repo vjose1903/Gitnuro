@@ -358,7 +358,20 @@ fun TextEntry(
                     .padding(end = 8.dp)
                     .size(16.dp)
             ) {
-                if (icon != null) {
+                if (contextTextEntry.dotColor != null) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .size(14.dp)
+                            .clip(androidx.compose.foundation.shape.CircleShape)
+                            .background(contextTextEntry.dotColor)
+                            .then(
+                                if (contextTextEntry.dotSelected)
+                                    Modifier.border(2.dp, MaterialTheme.colors.onBackground, androidx.compose.foundation.shape.CircleShape)
+                                else Modifier
+                            )
+                    )
+                } else if (icon != null) {
                     Icon(
                         painter = icon(),
                         contentDescription = null,
@@ -385,6 +398,9 @@ sealed class ContextMenuElement(
         label: String,
         val composableLabel: @Composable (() -> String) = { label },
         val icon: @Composable (() -> Painter)? = null,
+        /** When set, a filled circle of this color is shown instead of an icon (e.g. a color picker entry). */
+        val dotColor: Color? = null,
+        val dotSelected: Boolean = false,
         onClick: () -> Unit = {},
     ) : ContextMenuElement(label, onClick) {
         constructor(
@@ -395,7 +411,7 @@ sealed class ContextMenuElement(
             label = "",
             composableLabel,
             icon,
-            onClick,
+            onClick = onClick,
         )
     }
 
