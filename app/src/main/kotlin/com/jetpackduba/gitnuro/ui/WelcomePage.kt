@@ -136,7 +136,7 @@ fun WelcomeView(
             .fillMaxSize()
             .focusable(true)
             .focusRequester(welcomeViewFocusRequester)
-            .background(MaterialTheme.colors.surface)
+            .background(MaterialTheme.colors.background)
             .onPreviewKeyEvent {
                 when {
                     it.matchesBinding(KeybindingOption.OPEN_REPOSITORY) -> {
@@ -163,6 +163,8 @@ fun WelcomeView(
             Text(
                 text = AppConstants.APP_NAME,
                 style = MaterialTheme.typography.h1,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                color = MaterialTheme.colors.primaryVariant,
                 maxLines = 1,
                 modifier = Modifier.padding(bottom = 8.dp),
             )
@@ -533,8 +535,10 @@ fun ButtonTile(
     OutlinedButton(
         onClick = onClick,
         modifier = modifier
-            .size(width = 280.dp, height = 56.dp)
+            .size(width = 280.dp, height = 52.dp)
             .handOnHover(),
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
+        border = null,
         colors = ButtonDefaults.outlinedButtonColors(backgroundColor = MaterialTheme.colors.primary)
     ) {
         Row(

@@ -34,6 +34,14 @@ import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import com.jetpackduba.gitnuro.ui.resizePointerIconNorth
+import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.Orientation
 import com.jetpackduba.gitnuro.app.generated.resources.*
 import com.jetpackduba.gitnuro.common.systemSeparator
 import com.jetpackduba.gitnuro.domain.extensions.fileName
@@ -47,6 +55,7 @@ import com.jetpackduba.gitnuro.keybindings.KeybindingOption
 import com.jetpackduba.gitnuro.keybindings.matchesBinding
 import com.jetpackduba.gitnuro.theme.abortButton
 import com.jetpackduba.gitnuro.theme.textFieldColors
+import com.jetpackduba.gitnuro.theme.onBackgroundSecondary
 import com.jetpackduba.gitnuro.ui.components.*
 import com.jetpackduba.gitnuro.ui.context_menu.ContextMenuElement
 import com.jetpackduba.gitnuro.ui.context_menu.statusDirEntriesContextMenuItems
@@ -396,14 +405,18 @@ fun ColumnScope.ChangesList(
     onAlternateShowAsTree: () -> Unit,
     content: LazyListScope.() -> Unit,
 ) {
+    var isCollapsed by remember { mutableStateOf(false) }
+
     val modifier = Modifier
-        .weight(5f)
+        .then(if (isCollapsed) Modifier else Modifier.weight(5f))
         .padding(bottom = 4.dp)
         .fillMaxWidth()
     Column(
         modifier = modifier
     ) {
         FilesChangedHeader(
+            isCollapsed = isCollapsed,
+            onToggleCollapse = { isCollapsed = !isCollapsed },
             title = title,
             actionInfo = actionInfo,
             onAllAction = onAllAction,
@@ -417,13 +430,15 @@ fun ColumnScope.ChangesList(
             showActionForSelected = showActionForSelected,
         )
 
-        ScrollableLazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(MaterialTheme.colors.background),
-            state = listState,
-        ) {
-            this.content()
+        if (!isCollapsed) {
+            ScrollableLazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colors.background),
+                state = listState,
+            ) {
+                this.content()
+            }
         }
     }
 }
@@ -454,10 +469,36 @@ private fun CommitField(
     onAmendRebaseInteractiveChecked: (Boolean) -> Unit,
 ) {
     val isReadOnlyRebase = repositoryState.isRebasing && !isAmenableRebaseInteractive
+    var boxHeight by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(280f) }
+    val density = androidx.compose.ui.platform.LocalDensity.current.density
+
+    // Drag handle on the top edge to resize the commit box
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(10.dp)
+            .pointerHoverIcon(resizePointerIconNorth)
+            .draggable(
+                state = rememberDraggableState { delta ->
+                    boxHeight = (boxHeight - delta / density).coerceIn(200f, 700f)
+                },
+                orientation = Orientation.Vertical,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .width(36.dp)
+                .height(3.dp)
+                .clip(RoundedCornerShape(2.dp))
+                .background(MaterialTheme.colors.onBackground.copy(alpha = 0.25f))
+        )
+    }
+
     Column(
         modifier = Modifier
-            .padding(8.dp)
-            .height(200.dp)
+            .padding(start = 8.dp, end = 8.dp, bottom = 8.dp)
+            .height(boxHeight.dp)
             .fillMaxWidth()
             .clip(RoundedCornerShape(10.dp))
             .background(MaterialTheme.colors.surface)
@@ -477,7 +518,7 @@ private fun CommitField(
             value = if (isReadOnlyRebase) TextFieldValue(previousCommitMessage.orEmpty()) else commitMessage,
             onValueChange = setCommitMessage,
             enabled = !repositoryState.isRebasing || isAmenableRebaseInteractive,
-            label = {
+            placeholder = {
                 val text = if (isReadOnlyRebase) {
                     stringResource(Res.string.uncommited_changes_text_input_label_message_read_only)
                 } else {
@@ -487,12 +528,24 @@ private fun CommitField(
                 Text(
                     text = text,
                     style = MaterialTheme.typography.body2,
-                    color = MaterialTheme.colors.primaryVariant,
+                    color = MaterialTheme.colors.onBackgroundSecondary,
                 )
             },
             colors = textFieldColors(backgroundColor = Color.Transparent),
             textStyle = MaterialTheme.typography.body1,
         )
+
+        val summaryLength = commitMessage.text.lineSequence().firstOrNull().orEmpty().length
+        if (summaryLength > 0) {
+            Text(
+                text = "$summaryLength",
+                style = MaterialTheme.typography.caption,
+                color = if (summaryLength > 72) MaterialTheme.colors.error else MaterialTheme.colors.onBackgroundSecondary,
+                modifier = Modifier
+                    .align(Alignment.End)
+                    .padding(end = 4.dp, bottom = 4.dp),
+            )
+        }
 
         when {
             repositoryState.isMerging -> MergeButtons(

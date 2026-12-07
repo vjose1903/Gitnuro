@@ -16,7 +16,16 @@ class PersistCommitMessageGitAction @Inject constructor(
             if (state.isMerging || state.isRebasing || state.isReverting) {
                 git.repository.writeMergeCommitMsg(message)
             } else if (state == RepositoryState.SAFE) {
-                git.repository.writeCommitEditMsg(message)
+                val draftFile = java.io.File(
+                    git.repository.directory,
+                    com.jetpackduba.gitnuro.data.git.workspace.GITNURO_COMMIT_DRAFT_FILE,
+                )
+
+                if (message.isNullOrEmpty()) {
+                    draftFile.delete()
+                } else {
+                    draftFile.writeText(message)
+                }
             }
         }
 }

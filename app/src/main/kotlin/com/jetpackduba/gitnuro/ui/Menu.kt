@@ -149,6 +149,17 @@ fun Menu(
 
         Spacer(modifier = Modifier.weight(1f))
 
+        MenuButton(
+            modifier = Modifier.padding(end = 4.dp),
+            title = "Undo",
+            icon = painterResource(Res.drawable.undo),
+            onClick = { viewModel.undoLastCommit() },
+            tooltip = "Undo last commit (keeps its changes staged)",
+            keybinding = null,
+        )
+
+        Spacer(modifier = Modifier.width(24.dp))
+
         val pullTooltip = if (!hasRemotes) {
             stringResource(Res.string.menu_pull_tooltip_disabled)
         } else if (isPullWithRebaseDefault) {

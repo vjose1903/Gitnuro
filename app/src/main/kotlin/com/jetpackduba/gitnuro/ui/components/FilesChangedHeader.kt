@@ -1,6 +1,7 @@
 package com.jetpackduba.gitnuro.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -21,8 +22,11 @@ import androidx.compose.ui.unit.dp
 import com.jetpackduba.gitnuro.extensions.handOnHover
 import com.jetpackduba.gitnuro.app.generated.resources.Res
 import com.jetpackduba.gitnuro.app.generated.resources.list
+import com.jetpackduba.gitnuro.app.generated.resources.expand_more
+import com.jetpackduba.gitnuro.app.generated.resources.chevron_right
 import com.jetpackduba.gitnuro.app.generated.resources.search
 import com.jetpackduba.gitnuro.app.generated.resources.tree
+import com.jetpackduba.gitnuro.theme.onBackgroundSecondary
 import com.jetpackduba.gitnuro.theme.tertiarySurface
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
@@ -50,6 +54,8 @@ fun FilesChangedHeader(
     onSearchFocused: () -> Unit,
     searchFilter: TextFieldValue,
     onSearchFilterChanged: (TextFieldValue) -> Unit,
+    isCollapsed: Boolean = false,
+    onToggleCollapse: (() -> Unit)? = null,
 ) {
     val searchFocusRequester = remember { FocusRequester() }
 
@@ -69,10 +75,22 @@ fun FilesChangedHeader(
                 .hoverable(headerHoverInteraction),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            if (onToggleCollapse != null) {
+                Icon(
+                    painter = painterResource(if (isCollapsed) Res.drawable.chevron_right else Res.drawable.expand_more),
+                    contentDescription = null,
+                    tint = MaterialTheme.colors.onBackgroundSecondary,
+                    modifier = Modifier
+                        .padding(start = 8.dp)
+                        .size(18.dp),
+                )
+            }
+
             Text(
                 modifier = Modifier
-                    .padding(start = 16.dp, end = 8.dp)
-                    .weight(1f),
+                    .padding(start = if (onToggleCollapse != null) 4.dp else 16.dp, end = 8.dp)
+                    .weight(1f)
+                    .then(if (onToggleCollapse != null) Modifier.handOnHover().clickable { onToggleCollapse() } else Modifier),
                 text = title,
                 fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Left,

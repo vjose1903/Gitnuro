@@ -19,6 +19,9 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.gestures.draggable
 import com.jetpackduba.gitnuro.LocalTabFocusRequester
 import com.jetpackduba.gitnuro.compose.rememberInTab
 import com.jetpackduba.gitnuro.domain.extensions.fileName
@@ -219,16 +222,42 @@ private fun MessageAuthorFooter(
             .clip(RoundedCornerShape(10.dp))
             .background(MaterialTheme.colors.surface),
     ) {
+        var messageHeight by remember { mutableStateOf(240f) }
+        val density = androidx.compose.ui.platform.LocalDensity.current.density
+
         SelectionContainer {
             Text(
                 text = commit.message,
-                style = MaterialTheme.typography.body1,
+                style = MaterialTheme.typography.body1.copy(lineHeight = 24.sp),
                 color = MaterialTheme.colors.onBackground,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(120.dp)
-                    .padding(8.dp)
-                    .verticalScroll(textScroll),
+                    .height(messageHeight.dp)
+                    .verticalScroll(textScroll)
+                    .padding(12.dp),
+            )
+        }
+
+        // Drag handle on the edge shared with the author section to resize the message area
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(10.dp)
+                .pointerHoverIcon(resizePointerIconNorth)
+                .draggable(
+                    state = androidx.compose.foundation.gestures.rememberDraggableState { delta ->
+                        messageHeight = (messageHeight + delta / density).coerceIn(80f, 800f)
+                    },
+                    orientation = androidx.compose.foundation.gestures.Orientation.Vertical,
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(
+                modifier = Modifier
+                    .width(36.dp)
+                    .height(3.dp)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(MaterialTheme.colors.onBackground.copy(alpha = 0.25f))
             )
         }
 

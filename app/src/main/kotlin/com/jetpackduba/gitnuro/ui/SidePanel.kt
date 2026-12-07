@@ -18,6 +18,10 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.jetpackduba.gitnuro.theme.linesHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ColumnScope
 import com.jetpackduba.gitnuro.LocalTabFocusRequester
 import com.jetpackduba.gitnuro.Screen
 import com.jetpackduba.gitnuro.app.generated.resources.*
@@ -56,7 +60,7 @@ fun SidePanel(
     val searchFocusRequester = remember { FocusRequester() }
     val tabFocusRequester = LocalTabFocusRequester.current
 
-    Column {
+    Column(modifier = Modifier.fillMaxSize()) {
         FilterTextField(
             value = filter,
             onValueChange = { newValue ->
@@ -74,51 +78,79 @@ fun SidePanel(
                 }
         )
 
-        ScrollableLazyColumn(
+        // Accordion like GitKraken: the expanded sections share the available height and the collapsed ones
+        // are reduced to their header, so they end up pushed to the bottom when a section above is expanded.
+        Column(
             modifier = Modifier
-                .fillMaxSize()
+                .weight(1f)
+                .fillMaxWidth()
                 .padding(top = 4.dp)
         ) {
-            localBranches(
-                branchesState = branchesState,
-                selectedItem = selectedItem,
-                viewModel = viewModel,
-                branchDragState = branchDragState,
-                onChangeDefaultUpstreamBranch = { onNavigate(Screen.BranchChangeUpstream(it)) },
-                onRenameBranch = { onNavigate(Screen.BranchRename(it)) },
-            )
+            AccordionSection(isExpanded = branchesState.isExpanded) {
+                localBranches(
+                    branchesState = branchesState,
+                    selectedItem = selectedItem,
+                    viewModel = viewModel,
+                    branchDragState = branchDragState,
+                    onChangeDefaultUpstreamBranch = { onNavigate(Screen.BranchChangeUpstream(it)) },
+                    onRenameBranch = { onNavigate(Screen.BranchRename(it)) },
+                )
+            }
 
-            remotes(
-                remotesState = remotesState,
-                viewModel = viewModel,
-                onShowAddEditRemoteDialog = { onNavigate(Screen.AddEditRemote(it)) },
-            )
+            AccordionSection(isExpanded = remotesState.isExpanded) {
+                remotes(
+                    remotesState = remotesState,
+                    viewModel = viewModel,
+                    onShowAddEditRemoteDialog = { onNavigate(Screen.AddEditRemote(it)) },
+                )
+            }
 
-            tags(
-                tagsState = tagsState,
-                selectedItem = selectedItem,
-                viewModel = viewModel,
-            )
+            AccordionSection(isExpanded = tagsState.isExpanded) {
+                tags(
+                    tagsState = tagsState,
+                    selectedItem = selectedItem,
+                    viewModel = viewModel,
+                )
+            }
 
-            stashes(
-                stashesState = stashesState,
-                selectedItem = selectedItem,
-                onExpandStashes = { viewModel.onExpandStashes() },
-                onSelectStash = { viewModel.selectStash(it) },
-                onApplyStash = { viewModel.applyStash(it) },
-                onPopStash = { viewModel.popStash(it) },
-                onDeleteStash = { viewModel.deleteStash(it) },
-            )
+            AccordionSection(isExpanded = stashesState.isExpanded) {
+                stashes(
+                    stashesState = stashesState,
+                    selectedItem = selectedItem,
+                    onExpandStashes = { viewModel.onExpandStashes() },
+                    onSelectStash = { viewModel.selectStash(it) },
+                    onApplyStash = { viewModel.applyStash(it) },
+                    onPopStash = { viewModel.popStash(it) },
+                    onDeleteStash = { viewModel.deleteStash(it) },
+                )
+            }
 
-            submodules(
-                submodulesState = submodulesState,
-                viewModel = viewModel,
-                onAddSubmodule = { onNavigate(Screen.SubmoduleAdd) },
-            )
+            AccordionSection(isExpanded = submodulesState.isExpanded) {
+                submodules(
+                    submodulesState = submodulesState,
+                    viewModel = viewModel,
+                    onAddSubmodule = { onNavigate(Screen.SubmoduleAdd) },
+                )
+            }
         }
 
         BranchDragOverlay(branchDragState, viewModel)
     }
+}
+
+@Composable
+private fun ColumnScope.AccordionSection(
+    isExpanded: Boolean,
+    content: LazyListScope.() -> Unit,
+) {
+    ScrollableLazyColumn(
+        modifier = if (isExpanded) {
+            Modifier.weight(1f).fillMaxWidth()
+        } else {
+            Modifier.height(MaterialTheme.linesHeight.sidePanelItemHeight).fillMaxWidth()
+        },
+        content = content,
+    )
 }
 
 @Composable

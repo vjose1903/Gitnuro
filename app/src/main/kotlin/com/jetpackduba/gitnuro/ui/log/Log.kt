@@ -33,6 +33,7 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -938,9 +939,19 @@ private fun CommitLine(
     ) {
         val nodeColor = colors[graphNode.lane % colors.size]
 
+        val rowHoverSource = remember { MutableInteractionSource() }
+        val isRowHovered by rowHoverSource.collectIsHoveredAsState()
+
         Row(
             modifier = Modifier
                 .height(MaterialTheme.linesHeight.logCommitHeight)
+                .hoverable(rowHoverSource)
+                .drawWithContent {
+                    drawContent()
+                    if (isRowHovered) {
+                        drawRect(Color.White.copy(alpha = 0.05f))
+                    }
+                }
                 .handMouseClickable { onRevCommitSelected() }
         ) {
             RefsColumn(
