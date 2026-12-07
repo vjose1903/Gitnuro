@@ -34,6 +34,10 @@ import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.border
+import androidx.compose.ui.unit.sp
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.text.TextRange
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
@@ -72,6 +76,7 @@ fun StatusPane(
     onAction: (StatusAction) -> Unit,
     onBlameFile: (String) -> Unit,
     onHistoryFile: (String) -> Unit,
+    branchName: String = "",
 ) {
     val swapUncommittedChanges = statusState.swapUncommittedChanges
     val stagedListState = statusState.stagedLazyListState
@@ -112,6 +117,40 @@ fun StatusPane(
             exit = fadeOut(),
         ) {
             LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colors.primaryVariant)
+        }
+
+        val changedFilesCount = (statusState.staged + statusState.unstaged)
+            .mapNotNull { (it as? TreeItem.File)?.data?.filePath }
+            .distinct()
+            .size
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+        ) {
+            Text(
+                text = "$changedFilesCount file change${if (changedFilesCount == 1) "" else "s"}" +
+                        if (branchName.isNotEmpty()) " on" else "",
+                style = MaterialTheme.typography.body2,
+                color = MaterialTheme.colors.onBackground,
+            )
+
+            if (branchName.isNotEmpty()) {
+                Text(
+                    text = branchName,
+                    style = MaterialTheme.typography.body2,
+                    color = MaterialTheme.colors.onBackground,
+                    maxLines = 1,
+                    modifier = Modifier
+                        .padding(start = 6.dp)
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(MaterialTheme.colors.primary.copy(alpha = 0.3f))
+                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                )
+            }
         }
 
         Column(
@@ -176,7 +215,7 @@ fun StatusPane(
             statusState.hasStagedFiles,
             isAmendRebaseInteractive,
             !statusState.isLoading && statusState.haveConflictsBeenSolved,
-            stagedCount = statusState.staged.size,
+            stagedCount = statusState.staged.count { it is TreeItem.File },
             setCommitMessage = {
                 onAction(StatusAction.UpdateCommitMessage(it))
             },
@@ -226,8 +265,8 @@ fun ColumnScope.StatusChangesList(
     val clipboard = LocalClipboard.current
 
     val title = when (entryType) {
-        EntryType.STAGED -> "${stringResource(Res.string.uncommited_changes_staged_title)} (${statusState.staged.size})"
-        EntryType.UNSTAGED -> "${stringResource(Res.string.uncommited_changes_unstaged_title)} (${statusState.unstaged.size})"
+        EntryType.STAGED -> "${stringResource(Res.string.uncommited_changes_staged_title)} (${statusState.staged.count { it is TreeItem.File }})"
+        EntryType.UNSTAGED -> "${stringResource(Res.string.uncommited_changes_unstaged_title)} (${statusState.unstaged.count { it is TreeItem.File }})"
     }
 
     val actionInfo = getActionInfo(entryType)
@@ -507,52 +546,135 @@ private fun CommitField(
             .padding(start = 8.dp, end = 8.dp, bottom = 8.dp)
             .height(boxHeight.dp)
             .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
-            .background(MaterialTheme.colors.surface)
             .padding(8.dp)
     ) {
-        TextField(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(weight = 1f, fill = true)
-                .onPreviewKeyEvent { keyEvent ->
-                    if (keyEvent.matchesBinding(KeybindingOption.TEXT_ACCEPT) && (canCommit || isAmend && canAmend)) {
-                        doCommit()
-                        true
-                    } else
-                        false
-                },
-            value = if (isReadOnlyRebase) TextFieldValue(previousCommitMessage.orEmpty()) else commitMessage,
-            onValueChange = setCommitMessage,
-            enabled = !repositoryState.isRebasing || isAmenableRebaseInteractive,
-            placeholder = {
-                val text = if (isReadOnlyRebase) {
-                    stringResource(Res.string.uncommited_changes_text_input_label_message_read_only)
-                } else {
-                    stringResource(Res.string.uncommited_changes_text_input_label_message)
-                }
+        val messageEnabled = !repositoryState.isRebasing || isAmenableRebaseInteractive
+        val effectiveMessage = if (isReadOnlyRebase) previousCommitMessage.orEmpty() else commitMessage.text
+        val acceptKeyModifier = Modifier.onPreviewKeyEvent { keyEvent ->
+            if (keyEvent.matchesBinding(KeybindingOption.TEXT_ACCEPT) && (canCommit || isAmend && canAmend)) {
+                doCommit()
+                true
+            } else
+                false
+        }
 
-                Text(
-                    text = text,
-                    style = MaterialTheme.typography.body2,
-                    color = MaterialTheme.colors.onBackgroundSecondary,
-                )
-            },
-            colors = textFieldColors(backgroundColor = Color.Transparent),
-            textStyle = MaterialTheme.typography.body1,
-        )
+        // The message is edited as a summary (first line) and a description (the rest, after a blank line),
+        // like GitKraken, but it is still stored as a single commit message.
+        var summary by remember { mutableStateOf(TextFieldValue(effectiveMessage.substringBefore('\n'))) }
+        var description by remember {
+            mutableStateOf(TextFieldValue(effectiveMessage.substringAfter('\n', "").removePrefix("\n")))
+        }
 
-        val summaryLength = commitMessage.text.lineSequence().firstOrNull().orEmpty().length
-        if (summaryLength > 0) {
-            Text(
-                text = "$summaryLength",
-                style = MaterialTheme.typography.caption,
-                color = if (summaryLength > 72) MaterialTheme.colors.error else MaterialTheme.colors.onBackgroundSecondary,
-                modifier = Modifier
-                    .align(Alignment.End)
-                    .padding(end = 4.dp, bottom = 4.dp),
+        fun composeMessage(summaryText: String, descriptionText: String): String =
+            if (descriptionText.isEmpty()) summaryText else "$summaryText\n\n$descriptionText"
+
+        LaunchedEffect(effectiveMessage) {
+            if (composeMessage(summary.text, description.text) != effectiveMessage) {
+                val newSummary = effectiveMessage.substringBefore('\n')
+                val newDescription = effectiveMessage.substringAfter('\n', "").removePrefix("\n")
+                summary = TextFieldValue(newSummary, selection = TextRange(newSummary.length))
+                description = TextFieldValue(newDescription, selection = TextRange(newDescription.length))
+            }
+        }
+
+        val isPlainCommit = !repositoryState.isMerging && !repositoryState.isRebasing &&
+                !repositoryState.isCherryPicking && !repositoryState.isReverting
+
+        if (isPlainCommit) {
+            CheckboxText(
+                value = isAmend,
+                onCheckedChange = { onAmendChecked(!isAmend) },
+                text = stringResource(Res.string.uncommited_changes_amend_check)
             )
         }
+
+        val editorShape = RoundedCornerShape(8.dp)
+        val textStyle = MaterialTheme.typography.body1.copy(color = MaterialTheme.colors.onBackground)
+        val cursorBrush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colors.primaryVariant)
+
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .clip(editorShape)
+                .background(MaterialTheme.colors.background)
+                .border(1.dp, MaterialTheme.colors.onBackground.copy(alpha = 0.12f), editorShape)
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                androidx.compose.foundation.text.BasicTextField(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(vertical = 4.dp)
+                        .then(acceptKeyModifier),
+                    value = summary,
+                    onValueChange = {
+                        summary = it.copy(text = it.text.replace("\n", " "))
+                        setCommitMessage(TextFieldValue(composeMessage(summary.text, description.text)))
+                    },
+                    enabled = messageEnabled,
+                    singleLine = true,
+                    textStyle = textStyle.copy(fontSize = 16.sp),
+                    cursorBrush = cursorBrush,
+                    decorationBox = { inner ->
+                        Box {
+                            if (summary.text.isEmpty()) {
+                                Text(
+                                    text = if (isReadOnlyRebase) {
+                                        stringResource(Res.string.uncommited_changes_text_input_label_message_read_only)
+                                    } else {
+                                        "Commit summary"
+                                    },
+                                    style = textStyle.copy(fontSize = 16.sp),
+                                    color = MaterialTheme.colors.onBackgroundSecondary,
+                                )
+                            }
+                            inner()
+                        }
+                    },
+                )
+
+                Text(
+                    text = "${summary.text.length}",
+                    style = MaterialTheme.typography.body2,
+                    color = if (summary.text.length > 72) MaterialTheme.colors.error else MaterialTheme.colors.onBackgroundSecondary,
+                    modifier = Modifier.padding(start = 8.dp),
+                )
+            }
+
+            androidx.compose.foundation.text.BasicTextField(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .padding(top = 8.dp)
+                    .then(acceptKeyModifier),
+                value = description,
+                onValueChange = {
+                    description = it
+                    setCommitMessage(TextFieldValue(composeMessage(summary.text, description.text)))
+                },
+                enabled = messageEnabled,
+                textStyle = textStyle.copy(fontSize = 14.sp),
+                cursorBrush = cursorBrush,
+                decorationBox = { inner ->
+                    Box {
+                        if (description.text.isEmpty()) {
+                            Text(
+                                text = "Description",
+                                style = textStyle.copy(fontSize = 14.sp),
+                                color = MaterialTheme.colors.onBackgroundSecondary,
+                            )
+                        }
+                        inner()
+                    }
+                },
+            )
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
 
         when {
             repositoryState.isMerging -> MergeButtons(
@@ -622,11 +744,6 @@ fun UncommittedChangesButtons(
         stringResource(Res.string.uncommited_changes_primary_button_commit)
 
     Column {
-        CheckboxText(
-            value = isAmend,
-            onCheckedChange = { onAmendChecked(!isAmend) },
-            text = stringResource(Res.string.uncommited_changes_amend_check)
-        )
         Row(
             modifier = Modifier
                 .padding(top = 2.dp)
@@ -640,6 +757,8 @@ fun UncommittedChangesButtons(
                     onCommit()
                 },
                 enabled = canCommit || (canAmend && isAmend),
+                enabledColor = Color(0xFF2E7D4F),
+                disabledColor = Color(0xFF2E7D4F),
                 shape = RoundedCornerShape(8.dp)
             )
         }
@@ -823,10 +942,14 @@ fun ConfirmationButton(
     modifier: Modifier,
     enabled: Boolean = true,
     shape: Shape = MaterialTheme.shapes.small,
+    enabledColor: Color = MaterialTheme.colors.primary,
+    disabledColor: Color? = null,
     onClick: () -> Unit,
 ) {
-    val (backgroundColor, contentColor) = if (enabled) {
-        (MaterialTheme.colors.primary to MaterialTheme.colors.onPrimary)
+    val (backgroundColor, contentColor) = if (!enabled && disabledColor != null) {
+        (disabledColor.copy(alpha = 0.25f) to Color.White.copy(alpha = 0.45f))
+    } else if (enabled) {
+        (enabledColor to if (enabledColor == MaterialTheme.colors.primary) MaterialTheme.colors.onPrimary else Color.White)
     } else {
         (MaterialTheme.colors.onSurface.copy(alpha = 0.12f)
             .compositeOver(MaterialTheme.colors.surface) to MaterialTheme.colors.onSurface.copy(alpha = ContentAlpha.disabled))

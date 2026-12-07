@@ -2,6 +2,14 @@
 
 package com.jetpackduba.gitnuro.ui.diff
 
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.foundation.border
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.*
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -134,6 +142,8 @@ fun DiffPane(
                     onUnstageFile = { viewModel.unstageFile(it) },
                     onChangeDiffType = { viewModel.changeTextDiffType(it) },
                     onDisplayFullFile = { viewModel.changeDisplayFullFile(it) },
+                    onBlame = { viewModel.blameFile(diffEntry.filePath) },
+                    onHistory = { viewModel.fileHistory(diffEntry.filePath) },
                 )
 
                 val scrollState by viewModel.diffLazyListState.collectAsState()
@@ -811,15 +821,21 @@ fun HunkHeader(
 ) {
     Row(
         modifier = Modifier
-            .background(MaterialTheme.colors.secondarySurface)
-            .padding(horizontal = 8.dp, vertical = 4.dp)
-            .fillMaxWidth(),
+            .padding(top = 12.dp)
+            .fillMaxWidth()
+            .background(MaterialTheme.colors.surface.copy(alpha = 0.6f))
+            .drawBehind {
+                drawLine(Color.White.copy(alpha = 0.08f), Offset(0f, 0f), Offset(size.width, 0f), 1f)
+                drawLine(Color.White.copy(alpha = 0.08f), Offset(0f, size.height), Offset(size.width, size.height), 1f)
+            }
+            .padding(horizontal = 12.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
             text = header,
-            color = MaterialTheme.colors.onBackground,
-            style = MaterialTheme.typography.body1,
+            color = MaterialTheme.colors.onBackgroundSecondary,
+            style = MaterialTheme.typography.caption,
+            fontFamily = monoTypography(),
         )
 
         Spacer(modifier = Modifier.weight(1f))
@@ -829,37 +845,20 @@ fun HunkHeader(
             (diffType is DiffType.UncommittedDiff && canUseHunkActions) &&
             diffType.statusType == StatusType.MODIFIED
         ) {
-            val buttonText: String
-            val color: Color
-            if (diffType.entryType == EntryType.STAGED) {
-                buttonText = "Unstage hunk"
-                color = MaterialTheme.colors.error
-            } else {
-                buttonText = "Stage hunk"
-                color = MaterialTheme.colors.primary
-            }
-
             if (diffType.entryType == EntryType.UNSTAGED) {
-                SecondaryButton(
-                    text = "Discard hunk",
-                    backgroundButton = MaterialTheme.colors.error,
-                    textColor = MaterialTheme.colors.onError,
+                DiffOutlinedButton(
+                    text = "Discard Hunk",
                     onClick = onResetHunk,
-                    modifier = Modifier.padding(horizontal = 16.dp),
+                    color = MaterialTheme.colors.error,
                 )
+                Spacer(Modifier.width(8.dp))
             }
 
-            SecondaryButton(
-                text = buttonText,
-                backgroundButton = color,
-                modifier = Modifier.padding(horizontal = 16.dp),
-                onClick = {
-                    if (diffType.entryType == EntryType.STAGED) {
-                        onUnstageHunk()
-                    } else {
-                        onStageHunk()
-                    }
-                }
+            val isStaged = diffType.entryType == EntryType.STAGED
+            DiffOutlinedButton(
+                text = if (isStaged) "Unstage Hunk" else "Stage Hunk",
+                color = if (isStaged) MaterialTheme.colors.error else MaterialTheme.colors.primary,
+                onClick = { if (isStaged) onUnstageHunk() else onStageHunk() },
             )
         }
     }
@@ -877,96 +876,162 @@ private fun DiffHeader(
     onUnstageFile: (StatusEntry) -> Unit,
     onChangeDiffType: (DiffTextViewType) -> Unit,
     onDisplayFullFile: (Boolean) -> Unit,
+    onBlame: () -> Unit,
+    onHistory: () -> Unit,
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(34.dp)
-            .background(MaterialTheme.colors.tertiarySurface)
-            .padding(start = 16.dp, end = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        val fileName = if (diffEntry.changeType == DiffEntry.ChangeType.RENAME) {
-            "${diffEntry.oldPath} → ${diffEntry.newPath}"
-        } else {
-            diffEntry.fileName
-        }
-
-        val dirPath: String = diffEntry.parentDirectoryPath
-
-        Box(
+    Column(modifier = Modifier.fillMaxWidth().background(MaterialTheme.colors.background)) {
+        Row(
             modifier = Modifier
-                .weight(1f, true)
+                .fillMaxWidth()
+                .height(36.dp)
+                .padding(start = 12.dp, end = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            SelectionContainer {
-                Row {
-                    if (dirPath.isNotEmpty()) {
-                        Text(
-                            text = dirPath.removeSuffix("/"),
-                            style = MaterialTheme.typography.body2,
-                            color = MaterialTheme.colors.onBackgroundSecondary,
-                            maxLines = 1,
-                            softWrap = false,
-                            overflow = TextOverflow.Ellipsis,
-                            fontWeight = FontWeight.Medium,
-                            modifier = Modifier
-                                .weight(1f, false),
-                        )
+            val fileName = if (diffEntry.changeType == DiffEntry.ChangeType.RENAME) {
+                "${diffEntry.oldPath} → ${diffEntry.newPath}"
+            } else {
+                diffEntry.fileName
+            }
 
+            val dirPath: String = diffEntry.parentDirectoryPath
+
+            val (statusIcon, statusColor) = when (diffEntry.changeType) {
+                DiffEntry.ChangeType.ADD -> Icons.Default.Add to MaterialTheme.colors.addFile
+                DiffEntry.ChangeType.DELETE -> Icons.Default.Delete to MaterialTheme.colors.deleteFile
+                else -> Icons.Default.Edit to MaterialTheme.colors.modifyFile
+            }
+
+            Icon(
+                imageVector = statusIcon,
+                contentDescription = null,
+                tint = statusColor,
+                modifier = Modifier.padding(end = 8.dp).size(14.dp),
+            )
+
+            Box(modifier = Modifier.weight(1f, true)) {
+                SelectionContainer {
+                    Row {
+                        if (dirPath.isNotEmpty()) {
+                            Text(
+                                text = dirPath.removeSuffix("/") + "/",
+                                style = MaterialTheme.typography.body2,
+                                color = MaterialTheme.colors.onBackgroundSecondary,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, false),
+                            )
+                        }
                         Text(
-                            text = "/",
-                            maxLines = 1,
-                            softWrap = false,
+                            text = fileName,
                             style = MaterialTheme.typography.body2,
-                            overflow = TextOverflow.Visible,
-                            color = MaterialTheme.colors.onBackgroundSecondary,
+                            color = MaterialTheme.colors.onBackground,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            modifier = Modifier.padding(end = 16.dp),
                         )
                     }
-                    Text(
-                        text = fileName,
-                        style = MaterialTheme.typography.body2,
-                        color = MaterialTheme.colors.onBackground,
-                        fontWeight = FontWeight.Medium,
-                        maxLines = 1,
-                        modifier = Modifier.padding(end = 16.dp),
-                    )
                 }
             }
-        }
 
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            if (diffType.statusType != StatusType.ADDED && diffType.statusType != StatusType.REMOVED && isTextDiff) {
-                DiffTypeButtons(
-                    diffType = textDiffViewType,
-                    isDisplayFullFile = isDisplayFullFile,
-                    onChangeDiffType = onChangeDiffType,
-                    onDisplayFullFile = onDisplayFullFile,
-                )
-            }
-
-            if (diffType is DiffType.UncommittedDiff) {
-                UncommittedDiffFileHeaderButtons(
-                    diffType,
-                    onUnstageFile = onUnstageFile,
-                    onStageFile = onStageFile
-                )
-            }
+            Text(
+                text = "UTF-8",
+                style = MaterialTheme.typography.caption,
+                color = MaterialTheme.colors.onBackgroundSecondary,
+                modifier = Modifier.padding(end = 8.dp),
+            )
 
             IconButton(
                 onClick = onCloseDiffView,
-                modifier = Modifier
-                    .handOnHover()
+                modifier = Modifier.handOnHover().size(28.dp),
             ) {
                 Icon(
                     painter = painterResource(Res.drawable.close),
                     contentDescription = "Close diff",
                     tint = MaterialTheme.colors.onBackground,
-                    modifier = Modifier.size(24.dp),
+                    modifier = Modifier.size(20.dp),
                 )
             }
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(40.dp)
+                .padding(horizontal = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(modifier = Modifier.weight(1f)) {
+                if (diffType is DiffType.UncommittedDiff) {
+                    UncommittedDiffFileHeaderButtons(
+                        diffType,
+                        onUnstageFile = onUnstageFile,
+                        onStageFile = onStageFile
+                    )
+                }
+            }
+
+            if (isTextDiff) {
+                SegmentedViewSwitch(
+                    isDisplayFullFile = isDisplayFullFile,
+                    onDisplayFullFile = onDisplayFullFile,
+                )
+            }
+
+            Row(
+                modifier = Modifier.weight(1f),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+            ) {
+                DiffOutlinedButton("Blame", onBlame)
+                DiffOutlinedButton("History", onHistory)
+
+                if (diffType.statusType != StatusType.ADDED && diffType.statusType != StatusType.REMOVED && isTextDiff) {
+                    DiffTypeButtons(
+                        diffType = textDiffViewType,
+                        isDisplayFullFile = isDisplayFullFile,
+                        onChangeDiffType = onChangeDiffType,
+                        onDisplayFullFile = onDisplayFullFile,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DiffOutlinedButton(text: String, onClick: () -> Unit, color: Color = MaterialTheme.colors.onBackground) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.caption,
+        color = color,
+        maxLines = 1,
+        modifier = Modifier
+            .clip(RoundedCornerShape(4.dp))
+            .border(1.dp, color.copy(alpha = 0.45f), RoundedCornerShape(4.dp))
+            .handMouseClickable { onClick() }
+            .padding(horizontal = 10.dp, vertical = 5.dp),
+    )
+}
+
+@Composable
+private fun SegmentedViewSwitch(isDisplayFullFile: Boolean, onDisplayFullFile: (Boolean) -> Unit) {
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(4.dp))
+            .border(1.dp, MaterialTheme.colors.onBackground.copy(alpha = 0.25f), RoundedCornerShape(4.dp)),
+    ) {
+        listOf("File View" to true, "Diff View" to false).forEach { (label, isFull) ->
+            val selected = isDisplayFullFile == isFull
+            Text(
+                text = label,
+                style = MaterialTheme.typography.caption,
+                color = if (selected) MaterialTheme.colors.onBackground else MaterialTheme.colors.onBackgroundSecondary,
+                modifier = Modifier
+                    .background(if (selected) Color(0xFF2F4A7D) else Color.Transparent)
+                    .handMouseClickable { if (!selected) onDisplayFullFile(isFull) }
+                    .padding(horizontal = 14.dp, vertical = 5.dp),
+            )
         }
     }
 }
@@ -1015,25 +1080,6 @@ fun DiffTypeButtons(
 
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(end = 16.dp)
-        ) {
-            StateIcon(
-                icon = Res.drawable.horizontal_split,
-                tooltip = "Divide by hunks",
-                isToggled = !isDisplayFullFile,
-                onClick = { onDisplayFullFile(false) },
-            )
-
-            StateIcon(
-                icon = Res.drawable.description,
-                tooltip = "View the complete file",
-                isToggled = isDisplayFullFile,
-                onClick = { onDisplayFullFile(true) },
-            )
-        }
-
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
         ) {
             StateIcon(
                 icon = Res.drawable.unified,
@@ -1069,9 +1115,9 @@ fun UncommittedDiffFileHeaderButtons(
         color = MaterialTheme.colors.primary
     }
 
-    SecondaryButton(
+    DiffOutlinedButton(
         text = buttonText,
-        backgroundButton = color,
+        color = color,
         onClick = {
             if (diffType.entryType == EntryType.STAGED) {
                 onUnstageFile(diffType.statusEntry)
@@ -1148,15 +1194,25 @@ fun DiffLine(
             emptyLineNumber(highestLineNumberLength)
 
         DisableSelection {
-            LineNumber(
-                text = oldLineText,
-                remarked = line.lineType != LineType.CONTEXT,
-            )
+            Row(
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .background(Color.Black.copy(alpha = 0.18f)),
+            ) {
+                LineNumber(
+                    text = oldLineText,
+                    remarked = line.lineType != LineType.CONTEXT,
+                )
 
-            LineNumber(
-                text = newLineText,
-                remarked = line.lineType != LineType.CONTEXT,
-            )
+                LineNumber(
+                    text = newLineText + when (line.lineType) {
+                        LineType.ADDED -> "+"
+                        LineType.REMOVED -> "-"
+                        LineType.CONTEXT -> " "
+                    },
+                    remarked = line.lineType != LineType.CONTEXT,
+                )
+            }
         }
 
         DiffLineText(line, diffType, onActionTriggered = onActionTriggered)
@@ -1269,6 +1325,8 @@ fun DiffText(text: String, matchLine: MatchLine?, syntaxHighlighter: SyntaxHighl
             .fillMaxWidth(),
         fontFamily = monoTypography(),
         style = MaterialTheme.typography.body2,
+        fontSize = 13.sp,
+        lineHeight = 20.sp,
         color = MaterialTheme.colors.onBackground,
         overflow = TextOverflow.Visible,
         softWrap = true,
@@ -1283,7 +1341,10 @@ fun LineNumber(text: String, remarked: Boolean) {
             .padding(start = 8.dp, end = 4.dp),
         fontFamily = monoTypography(),
         style = MaterialTheme.typography.body2,
-        color = if (remarked) MaterialTheme.colors.onBackground else MaterialTheme.colors.onBackgroundSecondary,
+        fontSize = 12.sp,
+        lineHeight = 20.sp,
+        color = if (remarked) MaterialTheme.colors.onBackground.copy(alpha = 0.85f)
+        else MaterialTheme.colors.onBackgroundSecondary.copy(alpha = 0.6f),
     )
 }
 

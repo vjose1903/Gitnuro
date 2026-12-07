@@ -109,6 +109,7 @@ class RepositoryOpenViewModel @Inject constructor(
     private val applyStashUseCase: ApplyStashUseCase,
     private val popStashUseCase: PopStashUseCase,
     private val undoLastCommitUseCase: com.jetpackduba.gitnuro.domain.usecases.UndoLastCommitUseCase,
+    private val redoLastCommitUseCase: com.jetpackduba.gitnuro.domain.usecases.RedoLastCommitUseCase,
     private val deleteStashUseCase: DeleteStashUseCase,
     private val startRebaseInteractiveUseCase: StartRebaseInteractiveUseCase,
     private val cherryPickCommitUseCase: CherryPickCommitUseCase,
@@ -667,6 +668,8 @@ class RepositoryOpenViewModel @Inject constructor(
     fun pull(pullType: PullType) = pullBranch(pullType)
 
     fun undoLastCommit() = undoLastCommitUseCase()
+
+    fun redoLastCommit() = redoLastCommitUseCase()
 
     fun push(force: Boolean, pushTags: Boolean) = pushBranchUseCase(force, pushTags)
 

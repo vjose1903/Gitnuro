@@ -358,6 +358,10 @@ interface TabScopeGitActionsModule {
 
     @Binds
     @TabScope
+    fun bindsRedoLastCommitGitAction(action: com.jetpackduba.gitnuro.data.git.log.RedoLastCommitGitAction): com.jetpackduba.gitnuro.domain.interfaces.IRedoLastCommitGitAction
+
+    @Binds
+    @TabScope
     fun bindsUndoLastCommitGitAction(action: com.jetpackduba.gitnuro.data.git.log.UndoLastCommitGitAction): com.jetpackduba.gitnuro.domain.interfaces.IUndoLastCommitGitAction
 
     @Binds

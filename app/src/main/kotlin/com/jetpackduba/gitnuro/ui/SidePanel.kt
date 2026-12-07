@@ -17,6 +17,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
@@ -260,11 +261,52 @@ fun LazyListScope.localBranches(
     }
 
     if (isExpanded) {
-        items(branches, key = { it.name }) { branch ->
+        // Branches such as "feature/foo" are grouped under a "feature" folder, like GitKraken does
+        val entries = branches.sortedBy { it.simpleName.lowercase() }.flatMapIndexed { index, branch ->
+            val folder = branch.simpleName.substringBefore('/', "").takeIf { it.isNotEmpty() }
+            val previousFolder = branches
+                .sortedBy { it.simpleName.lowercase() }
+                .getOrNull(index - 1)
+                ?.simpleName
+                ?.substringBefore('/', "")
+                ?.takeIf { it.isNotEmpty() }
+
+            buildList {
+                if (folder != null && folder != previousFolder) add(LocalBranchEntry.Folder(folder))
+
+                val isFolderCollapsed = folder != null && folder in UiStatePrefs.collapsedBranchFolders
+                if (!isFolderCollapsed) add(LocalBranchEntry.Leaf(branch, folder))
+            }
+        }
+
+        items(entries, key = { entry ->
+            when (entry) {
+                is LocalBranchEntry.Folder -> "folder/" + entry.name
+                is LocalBranchEntry.Leaf -> entry.branch.name
+            }
+        }) { entry ->
+            if (entry is LocalBranchEntry.Folder) {
+                SideMenuSubentry(
+                    text = entry.name,
+                    iconResourcePath = if (entry.name in UiStatePrefs.collapsedBranchFolders) {
+                        Res.drawable.folder
+                    } else {
+                        Res.drawable.folder_open
+                    },
+                    isSelected = false,
+                    onClick = { UiStatePrefs.toggleBranchFolder(entry.name) },
+                )
+                return@items
+            }
+
+            val branch = (entry as LocalBranchEntry.Leaf).branch
+            val folder = entry.folder
             val scope = rememberCoroutineScope()
             val clipboard = LocalClipboard.current
 
             Branch(
+                displayName = if (folder != null) branch.simpleName.removePrefix("$folder/") else branch.simpleName,
+                extraPadding = if (folder != null) 16.dp else 0.dp,
                 branch = branch,
                 isSelectedItem = selectedItem is SelectedItem.BranchItem && selectedItem.branch == branch,
                 currentBranch = currentBranch,
@@ -499,6 +541,8 @@ fun LazyListScope.submodules(
 
 @Composable
 private fun Branch(
+    displayName: String = branch.simpleName,
+    extraPadding: Dp = 0.dp,
     branch: Branch,
     currentBranch: Branch?,
     isSelectedItem: Boolean,
@@ -539,7 +583,8 @@ private fun Branch(
         }
     ) {
         SideMenuSubentry(
-            text = branch.simpleName,
+            text = displayName,
+            extraPadding = extraPadding,
             fontWeight = if (isCurrentBranch) FontWeight.Bold else FontWeight.Normal,
             iconResourcePath = Res.drawable.branch,
             isSelected = isSelectedItem,
@@ -748,4 +793,9 @@ private fun Submodule(
             }
         }
     }
+}
+
+private sealed interface LocalBranchEntry {
+    data class Folder(val name: String) : LocalBranchEntry
+    data class Leaf(val branch: Branch, val folder: String?) : LocalBranchEntry
 }

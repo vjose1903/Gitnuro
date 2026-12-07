@@ -794,9 +794,21 @@ fun UncommittedChangesLine(
         }
 
         Text(
+            text = "// WIP",
+            style = MaterialTheme.typography.caption,
+            fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+            color = colors[0],
+            modifier = Modifier
+                .padding(start = 12.dp)
+                .clip(RoundedCornerShape(6.dp))
+                .background(colors[0].copy(alpha = 0.18f))
+                .padding(horizontal = 8.dp, vertical = 2.dp),
+        )
+
+        Text(
             text = text,
             fontStyle = FontStyle.Italic,
-            modifier = Modifier.padding(start = 16.dp),
+            modifier = Modifier.padding(start = 10.dp),
             style = MaterialTheme.typography.body2,
             maxLines = 1,
             color = MaterialTheme.colors.onBackground,
@@ -1009,7 +1021,7 @@ private fun CommitLine(
                     .padding(start = graphWidth)
                     .fillMaxHeight()
                     .background(MaterialTheme.colors.background)
-                    .background(nodeColor.copy(alpha = 0.04f))
+                    .background(nodeColor.copy(alpha = 0.03f))
                     .backgroundIf(isSelected, MaterialTheme.colors.backgroundSelected)
             ) {
 
@@ -1096,7 +1108,7 @@ private fun RefsColumn(
             .width(REFS_COLUMN_WIDTH.dp)
             .fillMaxHeight()
             .background(MaterialTheme.colors.background)
-            .background(nodeColor.copy(alpha = 0.10f))
+            .background(nodeColor.copy(alpha = 0.05f))
             .backgroundIf(isSelected, MaterialTheme.colors.backgroundSelected),
         contentAlignment = Alignment.CenterStart,
     ) {
@@ -1398,7 +1410,7 @@ fun CommitsGraph(
 
     Box(
         modifier = modifier
-            .background(nodeColor.copy(alpha = 0.14f))
+            .background(nodeColor.copy(alpha = 0.08f))
             .backgroundIf(isSelected, MaterialTheme.colors.backgroundSelected)
             .fillMaxHeight(),
         contentAlignment = Alignment.CenterStart,
@@ -1627,17 +1639,31 @@ fun UncommittedChangesGraphNode(
             modifier = Modifier.fillMaxSize()
         ) {
             clipRect {
+                val dash = androidx.compose.ui.graphics.PathEffect.dashPathEffect(
+                    floatArrayOf(4f * density, 4f * density)
+                )
+
                 if (hasPreviousCommits) drawLine(
                     color = colors[0],
                     start = Offset(laneWidthWithDensity, this.center.y),
                     end = Offset(laneWidthWithDensity, this.size.height),
                     strokeWidth = 2f * density,
+                    pathEffect = dash,
                 )
 
                 drawCircle(
-                    color = colors[0],
+                    color = colors[0].copy(alpha = 0.18f),
                     radius = 11f * density,
                     center = Offset(laneWidthWithDensity, this.center.y),
+                )
+                drawCircle(
+                    color = colors[0],
+                    radius = 10f * density,
+                    center = Offset(laneWidthWithDensity, this.center.y),
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(
+                        width = 2f * density,
+                        pathEffect = dash,
+                    ),
                 )
             }
         }

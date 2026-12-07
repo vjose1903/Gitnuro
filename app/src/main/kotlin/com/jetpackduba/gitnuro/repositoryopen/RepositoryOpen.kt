@@ -1,5 +1,13 @@
 package com.jetpackduba.gitnuro.repositoryopen
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.*
@@ -358,18 +366,35 @@ fun MainContentView(
                 val commitChangesState = viewModel.commitChangesState.collectAsState().value
 
                 if (commitChangesState != null) {
-                    CommitChanges(
-                        viewModel = viewModel,
-                        onBlame = { viewModel.blameFile(it) },
-                        onHistory = { viewModel.fileHistory(it) },
-                        commitChangesState = commitChangesState,
-                    )
+                    Column(Modifier.fillMaxSize()) {
+                        val changedFilesCount = (statusState.staged + statusState.unstaged)
+                            .mapNotNull { (it as? com.jetpackduba.gitnuro.ui.tree_files.TreeItem.File)?.data?.filePath }
+                            .distinct()
+                            .size
+
+                        if (changedFilesCount > 0) {
+                            UncommittedChangesBanner(
+                                count = changedFilesCount,
+                                onClick = { viewModel.selectUncommittedChanges() },
+                            )
+                        }
+
+                        Box(Modifier.weight(1f)) {
+                            CommitChanges(
+                                viewModel = viewModel,
+                                onBlame = { viewModel.blameFile(it) },
+                                onHistory = { viewModel.fileHistory(it) },
+                                commitChangesState = commitChangesState,
+                            )
+                        }
+                    }
                 } else if (rebaseInteractiveState !is RebaseInteractiveState.AwaitingInteraction) {
                     StatusPane(
                         statusState = statusState,
                         onAction = { viewModel.onAction(it) },
                         onBlameFile = { viewModel.blameFile(it) },
-                        onHistoryFile = { viewModel.fileHistory(it) }
+                        onHistoryFile = { viewModel.fileHistory(it) },
+                        branchName = viewModel.currentBranchName.collectAsState().value,
                     )
                 }
             }
@@ -411,3 +436,33 @@ fun MainContentView(
     )
 }
 
+
+@Composable
+private fun UncommittedChangesBanner(count: Int, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(Color(0xFF2F4A7D))
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+    ) {
+        Text(
+            text = "$count file change${if (count == 1) "" else "s"} in working directory",
+            style = MaterialTheme.typography.body2,
+            color = Color.White,
+        )
+
+        Text(
+            text = "View Change${if (count == 1) "" else "s"}",
+            style = MaterialTheme.typography.body2,
+            color = Color.White,
+            modifier = Modifier
+                .padding(start = 12.dp)
+                .clip(RoundedCornerShape(4.dp))
+                .border(1.dp, Color.White.copy(alpha = 0.8f), RoundedCornerShape(4.dp))
+                .clickable { onClick() }
+                .padding(horizontal = 8.dp, vertical = 2.dp),
+        )
+    }
+}

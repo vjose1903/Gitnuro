@@ -16,6 +16,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.hoverable
@@ -155,6 +156,16 @@ fun Menu(
             icon = painterResource(Res.drawable.undo),
             onClick = { viewModel.undoLastCommit() },
             tooltip = "Undo last commit (keeps its changes staged)",
+            keybinding = null,
+        )
+
+        MenuButton(
+            modifier = Modifier.padding(end = 4.dp),
+            title = "Redo",
+            mirrorIcon = true,
+            icon = painterResource(Res.drawable.undo),
+            onClick = { viewModel.redoLastCommit() },
+            tooltip = "Redo the commit that was just undone",
             keybinding = null,
         )
 
@@ -395,6 +406,7 @@ fun MenuButton(
     keybinding: Keybinding?,
     tooltip: String,
     tooltipEnabled: Boolean = true,
+    mirrorIcon: Boolean = false,
     onClick: () -> Unit,
 ) {
     val keybinding = if (enabled) keybinding else null
@@ -416,7 +428,7 @@ fun MenuButton(
                 .clip(RoundedCornerShape(10.dp))
                 .toolbarHover(enabled)
                 .handMouseClickable(enabled) { onClick() }
-                .size(width = 68.dp, height = 56.dp),
+                .size(width = 68.dp, height = 52.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
@@ -435,7 +447,8 @@ fun MenuButton(
                 painter = icon,
                 contentDescription = title,
                 modifier = Modifier
-                    .size(24.dp),
+                    .size(24.dp)
+                    .graphicsLayer { if (mirrorIcon) scaleX = -1f },
                 tint = color,
             )
         }
@@ -548,7 +561,7 @@ fun ExtendedMenuButton(
 
     Row(
         modifier = modifier
-            .size(width = 64.dp, height = 56.dp)
+            .size(width = 64.dp, height = 52.dp)
             .ignoreKeyEvents()
             .clip(RoundedCornerShape(10.dp))
             .toolbarHover(enabled)

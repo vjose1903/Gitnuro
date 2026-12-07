@@ -287,7 +287,11 @@ class VerticalDragDropState internal constructor(
 }
 
 @Composable
-fun Modifier.horizontalDragContainer(dragDropState: HorizontalDragDropState, onDraggedItem: (Int) -> Unit): Modifier {
+fun Modifier.horizontalDragContainer(
+    dragDropState: HorizontalDragDropState,
+    onDragEnded: () -> Unit = {},
+    onDraggedItem: (Int) -> Unit,
+): Modifier {
     val state = rememberDraggableState {
         dragDropState.onDrag(Offset(it, 0f))
     }
@@ -306,6 +310,7 @@ fun Modifier.horizontalDragContainer(dragDropState: HorizontalDragDropState, onD
         },
         onDragStopped = {
             dragDropState.onDragInterrupted()
+            onDragEnded()
         },
     )
 }

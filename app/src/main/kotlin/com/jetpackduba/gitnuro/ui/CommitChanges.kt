@@ -1,5 +1,7 @@
 package com.jetpackduba.gitnuro.ui
 
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -222,14 +224,36 @@ private fun MessageAuthorFooter(
             .clip(RoundedCornerShape(10.dp))
             .background(MaterialTheme.colors.surface),
     ) {
-        Text(
-            text = "commit: ${commit.shortHash}",
-            style = MaterialTheme.typography.caption,
-            color = MaterialTheme.colors.onBackgroundSecondary,
+        val clipboard = LocalClipboardManager.current
+        var copied by remember(commit.hash) { mutableStateOf(false) }
+
+        Row(
             modifier = Modifier
                 .align(Alignment.CenterHorizontally)
                 .padding(top = 8.dp, bottom = 2.dp),
-        )
+        ) {
+            Text(
+                text = "commit: ",
+                style = MaterialTheme.typography.caption,
+                color = MaterialTheme.colors.onBackgroundSecondary,
+            )
+            Text(
+                text = if (copied) "copied!" else commit.shortHash,
+                style = MaterialTheme.typography.caption,
+                color = MaterialTheme.colors.primary,
+                modifier = Modifier.handMouseClickable {
+                    clipboard.setText(AnnotatedString(commit.hash))
+                    copied = true
+                },
+            )
+        }
+
+        LaunchedEffect(copied) {
+            if (copied) {
+                kotlinx.coroutines.delay(1200)
+                copied = false
+            }
+        }
 
         var messageHeight by remember { mutableStateOf(240f) }
         val density = androidx.compose.ui.platform.LocalDensity.current.density
