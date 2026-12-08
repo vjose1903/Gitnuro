@@ -1,6 +1,9 @@
 package com.jetpackduba.gitnuro.ui
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Box
@@ -114,6 +117,13 @@ fun Modifier.branchDragAndDrop(branch: Branch, state: BranchDragState): Modifier
 
     val isHoverTarget = state.hoverTarget?.name == branch.name
     val isBeingDragged = state.dragged?.name == branch.name
+    val hoverAmount by animateFloatAsState(
+        if (isHoverTarget) 1f else 0f,
+        androidx.compose.animation.core.spring(dampingRatio = 0.6f, stiffness = 500f),
+    )
+    val dragAmount by animateFloatAsState(if (isBeingDragged) 1f else 0f, androidx.compose.animation.core.tween(150))
+    val accent = MaterialTheme.colors.primary
+    val onBg = MaterialTheme.colors.onBackground
 
     return this
         .onGloballyPositioned { state.registerRow(branch, it.boundsInWindow()) }
@@ -128,13 +138,27 @@ fun Modifier.branchDragAndDrop(branch: Branch, state: BranchDragState): Modifier
                 onDragCancel = { state.cancel() },
             )
         }
-        .background(
-            when {
-                isHoverTarget -> MaterialTheme.colors.primary.copy(alpha = 0.35f)
-                isBeingDragged -> MaterialTheme.colors.onBackground.copy(alpha = 0.08f)
-                else -> androidx.compose.ui.graphics.Color.Transparent
+        .drawBehind {
+            if (hoverAmount > 0.01f) {
+                val corner = androidx.compose.ui.geometry.CornerRadius(4.dp.toPx())
+                drawRoundRect(accent.copy(alpha = 0.22f * hoverAmount), cornerRadius = corner)
+                drawRoundRect(
+                    accent.copy(alpha = hoverAmount),
+                    cornerRadius = corner,
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx()),
+                )
+                // accent bar that grows from the left edge
+                drawRect(accent, size = androidx.compose.ui.geometry.Size(4.dp.toPx() * hoverAmount, size.height))
+            } else if (dragAmount > 0.01f) {
+                drawRect(onBg.copy(alpha = 0.08f * dragAmount))
             }
-        )
+        }
+        .graphicsLayer {
+            val scale = 1f + 0.015f * hoverAmount
+            scaleX = scale
+            scaleY = scale
+            alpha = 1f - 0.45f * dragAmount
+        }
 }
 
 internal class AtWindowOffsetProvider(private val position: IntOffset) : PopupPositionProvider {
@@ -186,6 +210,14 @@ fun BranchDragOverlay(
                         style = MaterialTheme.typography.body2,
                         color = MaterialTheme.colors.onBackground,
                     )
+                    state.hoverTarget?.let { target ->
+                        Text(
+                            text = "  →  ${target.simpleName}",
+                            style = MaterialTheme.typography.body2,
+                            color = MaterialTheme.colors.primary,
+                            fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                        )
+                    }
                 }
             }
         }

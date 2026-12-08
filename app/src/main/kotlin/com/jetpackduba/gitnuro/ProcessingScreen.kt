@@ -19,7 +19,7 @@ import androidx.compose.ui.unit.dp
 import com.jetpackduba.gitnuro.domain.models.TaskType
 
 /** Long-running network tasks are shown in a small floating panel instead of covering the whole window. */
-private fun TaskType.isFloating() = this is TaskType.Pull || this is TaskType.Push || this is TaskType.Fetch
+private fun TaskType.isFloating() = this is TaskType.Pull || this is TaskType.Push || this is TaskType.Fetch || this == TaskType.MergeBranch
 
 @Composable
 fun ProcessingScreen(

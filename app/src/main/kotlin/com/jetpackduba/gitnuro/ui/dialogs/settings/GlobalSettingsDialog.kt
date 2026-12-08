@@ -18,6 +18,9 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
 import com.jetpackduba.gitnuro.app.generated.resources.*
 import com.jetpackduba.gitnuro.common.printError
 import com.jetpackduba.gitnuro.domain.models.*
@@ -208,17 +211,24 @@ fun GlobalSettingsDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f, true)
-                        .padding(start = 16.dp, top = 64.dp, end = 16.dp)
+                        .padding(start = 24.dp, top = 20.dp, end = 24.dp)
                 ) {
+                    Text(
+                        text = stringResource(selectedCategory.name),
+                        style = MaterialTheme.typography.h5,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(bottom = 12.dp),
+                    )
                     selectedCategory.content(settingsViewState) { action ->
                         settingsViewModel.onAction(action)
                     }
                 }
 
+                Box(Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colors.onBackground.copy(alpha = 0.1f)))
                 PrimaryButton(
                     text = stringResource(Res.string.generic_button_accept),
                     modifier = Modifier
-                        .padding(end = 16.dp, bottom = 16.dp)
+                        .padding(end = 24.dp, top = 12.dp, bottom = 12.dp)
                         .align(Alignment.End),
                     onClick = {
                         onDismiss()
@@ -315,29 +325,32 @@ fun Proxy(settingsViewState: SettingsViewState, onAction: (SettingsAction) -> Un
 @Composable
 private fun Entry(icon: DrawableResource, name: String, isSelected: Boolean, onClick: () -> Unit) {
     val backgroundColor = if (isSelected)
-        MaterialTheme.colors.backgroundSelected
+        MaterialTheme.colors.primary.copy(alpha = 0.16f)
     else
-        MaterialTheme.colors.background
+        androidx.compose.ui.graphics.Color.Transparent
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
+            .padding(horizontal = 8.dp, vertical = 1.dp)
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(6.dp))
             .background(color = backgroundColor)
-            .handMouseClickable(onClick = onClick)
-            .fillMaxWidth(),
+            .handMouseClickable(onClick = onClick),
     ) {
         Icon(
             painterResource(icon),
             contentDescription = name,
-            tint = MaterialTheme.colors.onBackgroundSecondary,
+            tint = if (isSelected) MaterialTheme.colors.primary else MaterialTheme.colors.onBackgroundSecondary,
             modifier = Modifier
-                .padding(start = 16.dp, top = 4.dp, bottom = 4.dp, end = 8.dp)
-                .size(24.dp)
+                .padding(start = 10.dp, top = 6.dp, bottom = 6.dp, end = 8.dp)
+                .size(20.dp)
         )
 
         Text(
             text = name,
             style = MaterialTheme.typography.body2,
+            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
             color = MaterialTheme.colors.onBackground,
         )
     }
@@ -346,11 +359,12 @@ private fun Entry(icon: DrawableResource, name: String, isSelected: Boolean, onC
 @Composable
 private fun Section(name: String) {
     Text(
-        text = name,
+        text = name.uppercase(),
         color = MaterialTheme.colors.onBackgroundSecondary,
-        style = MaterialTheme.typography.body2,
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-        fontWeight = FontWeight.SemiBold,
+        style = MaterialTheme.typography.caption,
+        letterSpacing = 0.8.sp,
+        modifier = Modifier.padding(horizontal = 18.dp, vertical = 6.dp),
+        fontWeight = FontWeight.Bold,
     )
 }
 
@@ -883,7 +897,9 @@ fun SettingToggle(
     onValueChanged: (Boolean) -> Unit,
 ) {
     Row(
-        modifier = Modifier.padding(vertical = 8.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         FieldTitles(title, subtitle, enabled)

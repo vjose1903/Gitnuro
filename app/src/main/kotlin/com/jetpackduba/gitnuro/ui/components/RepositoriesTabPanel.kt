@@ -135,10 +135,22 @@ fun <T : TabInformationProvider> TabsRow(
         val target = infos.firstOrNull { pointerX >= it.offset && pointerX < it.offset + it.size }
         val targetTab = target?.let { tabs.getOrNull(it.index) }
 
-        fun indicatorFor(rest: List<TabInformation<T>>, position: Int): Float? {
+        fun indicatorFor(rest: List<TabInformation<T>>, position: Int, joinGroup: TabGroup? = null): Float? {
             val next = rest.getOrNull(position)
             val nextInfo = infos.firstOrNull { tabs.getOrNull(it.index) == next }
-            if (nextInfo != null) return nextInfo.offset.toFloat()
+            if (nextInfo != null) {
+                // Joining a group at its first position: the indicator goes inside the group, after its chip
+                val nextHasChip = joinGroup != null && next != null && groupOfTab(next)?.id == joinGroup.id &&
+                        groupOfTab(tabs.getOrNull(tabs.indexOf(next) - 1))?.id != joinGroup.id
+                val chip = if (nextHasChip) (chipWidths[joinGroup!!.id] ?: 0) else 0
+                if (nextHasChip) return (nextInfo.offset + chip).toFloat()
+                // Anchor to the end of the previous tab: the dragged tab may still occupy an empty slot before `next`
+                val previousInfo = (position - 1 downTo 0).firstNotNullOfOrNull { i ->
+                    infos.firstOrNull { tabs.getOrNull(it.index) == rest[i] }
+                }
+                return if (previousInfo != null) (previousInfo.offset + previousInfo.size).toFloat()
+                else nextInfo.offset.toFloat()
+            }
             val lastInfo = infos.lastOrNull { tabs.getOrNull(it.index) != dragged } ?: return null
             return (lastInfo.offset + lastInfo.size).toFloat()
         }
@@ -198,7 +210,7 @@ fun <T : TabInformationProvider> TabsRow(
             }
         }
 
-        return DropPlan(rest.take(position) + dragged + rest.drop(position), joinGroup, false, indicatorFor(rest, position))
+        return DropPlan(rest.take(position) + dragged + rest.drop(position), joinGroup, false, indicatorFor(rest, position, joinGroup))
     }
 
     fun finishDrag(stateHorizontal: androidx.compose.foundation.lazy.LazyListState) {
@@ -370,13 +382,10 @@ fun <T : TabInformationProvider> TabsRow(
                         modifier = if (dragIndex == index) {
                             Modifier
                                 .zIndex(1f)
-                                .graphicsLayer { translationX = dragDelta }
+                                // Group drags move the chip (the tabs are hidden); tab drags move only the tab
                                 .then(
-                                    if (dragGroupId == null) Modifier.border(
-                                        1.5.dp,
-                                        (livePlan?.joinGroup?.composeColor ?: Color.White.copy(alpha = 0.5f)),
-                                        RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp),
-                                    ) else Modifier
+                                    if (dragGroupId != null) Modifier.graphicsLayer { translationX = dragDelta; alpha = 0.7f }
+                                    else Modifier
                                 )
                         } else Modifier
                     ) {
@@ -415,7 +424,15 @@ fun <T : TabInformationProvider> TabsRow(
                                 ContextMenu(items = { tabMenu(tab) }) {
                                     InstantTooltip(tooltip) {
                                         Tab(
-                                            modifier = Modifier,
+                                            modifier = if (dragIndex == index && dragGroupId == null) {
+                                                Modifier
+                                                    .graphicsLayer { translationX = dragDelta; alpha = 0.7f }
+                                                    .border(
+                                                        1.5.dp,
+                                                        (livePlan?.joinGroup?.composeColor ?: Color.White.copy(alpha = 0.5f)),
+                                                        RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp),
+                                                    )
+                                            } else Modifier,
                                             title = tabName ?: defaultTabName,
                                             isSelected = isSelected,
                                             groupColor = tabColor,
