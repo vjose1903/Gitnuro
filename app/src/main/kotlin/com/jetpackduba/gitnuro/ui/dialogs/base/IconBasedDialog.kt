@@ -7,6 +7,8 @@ import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -72,21 +74,28 @@ fun IconBasedDialog(
             verticalArrangement = Arrangement.Center,
             modifier = Modifier.width(IntrinsicSize.Min)
         ) {
-            Icon(
-                icon,
-                contentDescription = null,
+            Box(
                 modifier = Modifier
                     .padding(bottom = 16.dp)
-                    .size(64.dp),
-                tint = MaterialTheme.colors.onBackground,
-            )
+                    .size(56.dp)
+                    .clip(androidx.compose.foundation.shape.CircleShape)
+                    .background(primaryActionBackgroundColor.copy(alpha = 0.16f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    icon,
+                    contentDescription = null,
+                    modifier = Modifier.size(28.dp),
+                    tint = primaryActionBackgroundColor,
+                )
+            }
 
             Text(
                 text = title,
                 modifier = Modifier
                     .padding(bottom = 8.dp),
                 color = MaterialTheme.colors.onBackground,
-                style = MaterialTheme.typography.body1,
+                style = MaterialTheme.typography.h6,
                 fontWeight = FontWeight.SemiBold,
             )
 
@@ -94,7 +103,7 @@ fun IconBasedDialog(
                 text = subtitle,
                 modifier = Modifier
                     .padding(bottom = 16.dp),
-                color = MaterialTheme.colors.onBackground,
+                color = MaterialTheme.colors.onBackground.copy(alpha = 0.65f),
                 style = MaterialTheme.typography.body2,
                 textAlign = TextAlign.Center,
             )

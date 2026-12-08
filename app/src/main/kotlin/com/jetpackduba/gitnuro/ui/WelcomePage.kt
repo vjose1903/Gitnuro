@@ -31,6 +31,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.jetpackduba.gitnuro.common.AppConstants
 import com.jetpackduba.gitnuro.app.generated.resources.*
 import com.jetpackduba.gitnuro.domain.extensions.dirName
@@ -164,6 +165,7 @@ fun WelcomeView(
                 text = AppConstants.APP_NAME,
                 style = MaterialTheme.typography.h1,
                 fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                letterSpacing = 1.sp,
                 color = MaterialTheme.colors.primaryVariant,
                 maxLines = 1,
                 modifier = Modifier.padding(bottom = 8.dp),
@@ -233,6 +235,7 @@ fun HomeButtons(
         ButtonTile(
             modifier = Modifier.padding(bottom = 8.dp),
             title = stringResource(Res.string.home_button_clone_repository),
+            primary = false,
             painter = painterResource(Res.drawable.download),
             onClick = onShowCloneView
         )
@@ -240,6 +243,7 @@ fun HomeButtons(
         ButtonTile(
             modifier = Modifier.padding(bottom = 8.dp),
             title = stringResource(Res.string.home_button_start_repository),
+            primary = false,
             painter = painterResource(Res.drawable.open),
             onClick = onStartRepository
         )
@@ -292,7 +296,10 @@ fun RecentRepositories(
         modifier = Modifier
             .padding(start = 32.dp)
             .width(600.dp)
-            .height(400.dp),
+            .height(400.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .border(1.dp, MaterialTheme.colors.onBackground.copy(alpha = 0.12f), RoundedCornerShape(10.dp))
+            .padding(12.dp),
     ) {
         if (recentlyOpenedRepositories.isEmpty()) {
             Text(
@@ -454,9 +461,15 @@ fun RecentRepositoriesList(
                                 isSearchFocused && index == focusedItemIndex,
                                 MaterialTheme.colors.backgroundSelected
                             )
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                            .padding(horizontal = 12.dp, vertical = 9.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
+                        Image(
+                            painter = painterResource(Res.drawable.open),
+                            contentDescription = null,
+                            colorFilter = ColorFilter.tint(MaterialTheme.colors.onBackgroundSecondary),
+                            modifier = Modifier.padding(end = 10.dp).size(18.dp),
+                        )
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -530,16 +543,20 @@ fun ButtonTile(
     modifier: Modifier = Modifier,
     title: String,
     painter: Painter,
+    primary: Boolean = true,
     onClick: () -> Unit,
 ) {
+    val contentColor = if (primary) MaterialTheme.colors.onPrimary else MaterialTheme.colors.onBackground
     OutlinedButton(
         onClick = onClick,
         modifier = modifier
             .size(width = 280.dp, height = 52.dp)
             .handOnHover(),
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
-        border = null,
-        colors = ButtonDefaults.outlinedButtonColors(backgroundColor = MaterialTheme.colors.primary)
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
+        border = if (primary) null else BorderStroke(1.dp, MaterialTheme.colors.onBackground.copy(alpha = 0.25f)),
+        colors = ButtonDefaults.outlinedButtonColors(
+            backgroundColor = if (primary) MaterialTheme.colors.primary else Color.Transparent,
+        )
     ) {
         Row(
             modifier = Modifier.fillMaxSize(),
@@ -551,14 +568,15 @@ fun ButtonTile(
                     .size(24.dp),
                 painter = painter,
                 contentDescription = null,
-                colorFilter = ColorFilter.tint(MaterialTheme.colors.onPrimary),
+                colorFilter = ColorFilter.tint(contentColor),
             )
 
             Text(
                 text = title,
                 maxLines = 1,
                 style = MaterialTheme.typography.body1,
-                color = MaterialTheme.colors.onPrimary,
+                fontWeight = FontWeight.Medium,
+                color = contentColor,
             )
         }
     }

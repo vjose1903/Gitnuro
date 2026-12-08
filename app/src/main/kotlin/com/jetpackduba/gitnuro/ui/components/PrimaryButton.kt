@@ -1,6 +1,7 @@
 package com.jetpackduba.gitnuro.ui.components
 
 import androidx.compose.desktop.ui.tooling.preview.Preview
+import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
@@ -39,8 +40,9 @@ fun PrimaryButton(
 ) {
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(6.dp))
             .backgroundIf(enabled, backgroundColor, backgroundDisabled)
+            .then(if (backgroundColor == Color.Transparent) Modifier.border(1.dp, textColor.copy(alpha = 0.3f), RoundedCornerShape(6.dp)) else Modifier)
             .focusable(focusable)
             .run {
                 if (enabled) {
@@ -54,7 +56,8 @@ fun PrimaryButton(
     ) {
         Text(
             text,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 7.dp),
+            fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
             color = if (enabled) textColor else disabledTextColor
         )
     }

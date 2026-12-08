@@ -26,6 +26,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.jetpackduba.gitnuro.app.generated.resources.Res
 import com.jetpackduba.gitnuro.app.generated.resources.close
 import com.jetpackduba.gitnuro.domain.models.BlameResult
@@ -86,7 +87,7 @@ fun Blame(
                     false
             },
     ) {
-        Header(filePath, onClose = onClose)
+        com.jetpackduba.gitnuro.ui.components.FileViewHeader("Blame", filePath, onClose = onClose)
         SelectionContainer {
             ScrollableLazyColumn(
                 modifier = Modifier.fillMaxSize()
@@ -133,8 +134,9 @@ fun Blame(
                         Text(
                             text = syntaxHighlighter.syntaxHighlight(line.content),
                             color = MaterialTheme.colors.onBackground,
-                            modifier = Modifier.padding(vertical = 8.dp, horizontal = 16.dp),
+                            modifier = Modifier.padding(vertical = 4.dp, horizontal = 16.dp),
                             fontFamily = monoTypography(),
+                            fontSize = 13.sp,
                             maxLines = 1,
                         )
                     }
@@ -201,41 +203,6 @@ fun MinimizedBlame(
             onClick = onClose,
             modifier = Modifier
                 .padding(horizontal = 16.dp)
-                .handOnHover()
-        ) {
-            Image(
-                painter = painterResource(Res.drawable.close),
-                contentDescription = "Close blame",
-                colorFilter = ColorFilter.tint(MaterialTheme.colors.onBackground),
-            )
-        }
-    }
-}
-
-@Composable
-private fun Header(
-    filePath: String,
-    onClose: () -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(40.dp)
-            .background(MaterialTheme.colors.tertiarySurface)
-            .padding(start = 8.dp, end = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = filePath,
-            style = MaterialTheme.typography.body1,
-            modifier = Modifier.padding(horizontal = 16.dp),
-        )
-
-        Spacer(modifier = Modifier.weight(1f))
-
-        IconButton(
-            onClick = onClose,
-            modifier = Modifier
                 .handOnHover()
         ) {
             Image(

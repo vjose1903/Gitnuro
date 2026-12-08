@@ -28,8 +28,8 @@ import com.jetpackduba.gitnuro.keybindings.matchesBinding
 
 @Composable
 fun MaterialDialog(
-    paddingHorizontal: Dp = 16.dp,
-    paddingVertical: Dp = 16.dp,
+    paddingHorizontal: Dp = 24.dp,
+    paddingVertical: Dp = 22.dp,
     background: Color = MaterialTheme.colors.surface,
     onCloseRequested: () -> Unit = {},
     content: @Composable () -> Unit,
@@ -51,8 +51,8 @@ fun MaterialDialog(
                 } else
                     false
             }
-            .border(1.dp, MaterialTheme.colors.onBackground.copy(alpha = 0.1f), RoundedCornerShape(8.dp))
-            .clip(RoundedCornerShape(8.dp))
+            .border(1.dp, MaterialTheme.colors.onBackground.copy(alpha = 0.14f), RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(10.dp))
             .background(background)
             .padding(
                 horizontal = paddingHorizontal,

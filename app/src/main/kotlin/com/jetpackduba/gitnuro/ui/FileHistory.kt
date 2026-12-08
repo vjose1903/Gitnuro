@@ -69,7 +69,7 @@ fun FileHistory(
                     false
             },
     ) {
-        Header(filePath = historyState.filePath, onClose = onClose)
+        com.jetpackduba.gitnuro.ui.components.FileViewHeader("History", historyState.filePath, onClose = onClose)
 
         HistoryContent(
             historyViewModel,
@@ -78,42 +78,6 @@ fun FileHistory(
         )
     }
 }
-
-@Composable
-private fun Header(
-    filePath: String,
-    onClose: () -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(40.dp)
-            .background(MaterialTheme.colors.tertiarySurface)
-            .padding(start = 8.dp, end = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = filePath,
-            style = MaterialTheme.typography.body1,
-            modifier = Modifier.padding(horizontal = 16.dp),
-        )
-
-        Spacer(modifier = Modifier.weight(1f))
-
-        IconButton(
-            onClick = onClose,
-            modifier = Modifier
-                .handOnHover()
-        ) {
-            Image(
-                painter = painterResource(Res.drawable.close),
-                contentDescription = "Close history",
-                colorFilter = ColorFilter.tint(MaterialTheme.colors.onBackground),
-            )
-        }
-    }
-}
-
 
 @Composable
 private fun HistoryContent(
@@ -144,6 +108,8 @@ fun HistoryContentLoaded(
     scrollState: LazyListState,
     onCommitSelected: (Commit) -> Unit,
 ) {
+    var selectedHash by remember(historyState) { mutableStateOf<String?>(null) }
+
     Row(
         modifier = Modifier
             .fillMaxSize()
@@ -151,13 +117,14 @@ fun HistoryContentLoaded(
         ScrollableLazyColumn(
             modifier = Modifier
                 .fillMaxHeight()
-                .width(300.dp)
+                .width(320.dp)
                 .background(MaterialTheme.colors.surface)
         ) {
             items(historyState.commits) { commit ->
                 HistoryCommit(
                     commit = commit,
-                    onCommitSelected = { onCommitSelected(commit) }
+                    selected = commit.hash == selectedHash,
+                    onCommitSelected = { selectedHash = commit.hash; onCommitSelected(commit) }
                 )
             }
         }
@@ -221,19 +188,21 @@ fun HistoryContentLoaded(
 @Composable
 fun HistoryCommit(
     commit: Commit,
+    selected: Boolean = false,
     onCommitSelected: () -> Unit,
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .background(if (selected) MaterialTheme.colors.primary.copy(alpha = 0.18f) else androidx.compose.ui.graphics.Color.Transparent)
             .handMouseClickable { onCommitSelected() }
-            .padding(vertical = 16.dp),
+            .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         AvatarImage(
             modifier = Modifier
-                .padding(horizontal = 16.dp)
-                .size(40.dp),
+                .padding(horizontal = 12.dp)
+                .size(28.dp),
             personIdent = commit.author,
         )
 
@@ -248,8 +217,8 @@ fun HistoryCommit(
                 Text(
                     text = commit.shortHash,
                     maxLines = 1,
-                    style = MaterialTheme.typography.body2,
-                    color = MaterialTheme.colors.onBackgroundSecondary,
+                    style = MaterialTheme.typography.caption,
+                    color = MaterialTheme.colors.primary,
                 )
                 Spacer(modifier = Modifier.weight(1f))
 
